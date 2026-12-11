@@ -1,0 +1,54 @@
+accepted output 0.2 last h 0.023277958476422222
+accepted output 0.4 last h 0.044989188133024105
+accepted output 0.6000000000000001 last h 0.06783903796399904
+accepted output 0.8 last h 0.004281015720153825
+accepted output 1.0 last h 0.07156952839538522
+accepted output 1.2 last h 0.04291214699039325
+accepted output 1.4 last h 0.19999999999999996
+accepted output 1.5999999999999999 last h 0.19999999999999996
+accepted output 1.7999999999999998 last h 0.19999999999999996
+accepted output 1.9999999999999998 last h 0.19999999999999996
+{"nodes": 571, "maxy": 2.0, "samples": 2048, "forward_s": 59.20928743085824, "backward_s": 85.08346549794078, "peak_allocated_bytes": 11876864}
+random_0 -2.0088061768955914 [{'eps': 2e-05, 'fd': -2.0076343506758576, 'abs_error': 0.0011718262197337737, 'relative_error': 0.0005833445920326238, 'passed': False}, {'eps': 1e-05, 'fd': -2.0088612814106455, 'abs_error': 5.510451505408298e-05, 'relative_error': 2.7430721854217808e-05, 'passed': True}]
+random_1 16.416240868577738 [{'eps': 2e-05, 'fd': 16.417259129752892, 'abs_error': 0.0010182611751545778, 'relative_error': 6.202382304541868e-05, 'passed': True}, {'eps': 1e-05, 'fd': 16.416985097578163, 'abs_error': 0.000744229000424923, 'relative_error': 4.533286690591635e-05, 'passed': True}]
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_gradients.py", line 152, in <module>
+    result=run(args)
+           ^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_gradients.py", line 115, in run
+    minus=solve_bk_differentiable(r,n-eps*d,c,args.maxy,args.seed,replay=result.replay)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 193, in solve_bk_differentiable
+    radial_order=radial_order,angular_order=angular_order)[3]
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 189, in apply_step
+    state = SharedNLOState(seed=seed)
+               ^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 186, in <lambda>
+    if plan.maxy!=maxy or plan.config!=config or not torch.equal(plan.r,r):
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 183, in advance
+    plan = IntegrationReplay(method,radial_order,angular_order,seed,maxy,config,r.detach().clone())
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 116, in _two_halves
+    raise NotImplementedError('this solver implements the production native64 + shared Sobol path')
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 112, in rk2_step
+    if not bool(torch.isfinite(r).all() & torch.isfinite(N).all()) or not bool((r>0).all() & (r.diff()>0).all()):
+                          ^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 181, in <lambda>
+    history,ys = [N],[0.]
+                        ^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 83, in derivative_components
+    def derivative_components(r, N, config, prepared, *, log_c2=None,
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/autograd_kernels.py", line 90, in k2_kf
+    return _Shared.apply(parents.contiguous(), prepared, *_coefficients(spline), logc, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/autograd_kernels.py", line 57, in forward
+    *_physics(config, logc))
+     ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/autograd_kernels.py", line 27, in _physics
+    4*math.exp(float(logc.detach())), 10*math.log(2.5),
+               ^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

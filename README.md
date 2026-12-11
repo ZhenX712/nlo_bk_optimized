@@ -1,7 +1,170 @@
-Optimized GPU code for nlo bk equation and nlo dis cross section. 
+# FP64 differentiable NLO BK
 
-Full NLO bk done under 30 s
+独立实现位于 `src/nlo_torch/`。原生产目录 `torch_nlo_clean/` 保持不变，
+原始文件 SHA256 位于 `results/production_sha256.json`，测试会检查内容和文件清单。
+实际结果见 [VALIDATION.md](VALIDATION.md)，文件清单见 [CHANGES.md](CHANGES.md)。
+验收中的失败与未完成项会如实保留，不能将 `loss.backward()` 能运行视为全部验收通过。
+生产 UV cut 导致的实测失败及误差分解见 [NUMERICAL_FINDINGS.md](NUMERICAL_FINDINGS.md)。
 
-CPU code references https://github.com/hejajama/nlodis
+## 安装与接口
 
-Note: Our code is not a direct port. There has been algorithm improvements in addition to custom kernel optimizations. The numerical scheme is consistent with the author of the CPU code and their paper. 
+需要支持 FP64 的 NVIDIA GPU、与 PyTorch 匹配的 CUDA toolkit 和 C++ 编译器。
+在独立虚拟环境安装本目录，避免与生产版同名的 `nlo_torch` 导入冲突：
+
+```bash
+python -m pip install -e '.[dev]'
+```
+
+本机实际测试使用 `/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/bin/python`，
+`PYTHONPATH=src:.testdeps`，PyTorch 2.14.1+cu130、CUDA 13.0、RTX 5080。
+没有更改生产环境的 Python 包；pytest 安装在本目录 `.testdeps/`。
+
+```python
+import torch
+from nlo_torch import BKConfig, solve_bk_differentiable
+
+# r 和 N0 是调用方已有的 FP64 CUDA Tensor；N0 可以是网络输出。
+# 不经过文件、NumPy、detach 或 torch.tensor(N0) 重建初态。
+result = solve_bk_differentiable(
+    r, N0, BKConfig(), maxy=0.2, seed=22,
+    method="adaptive", checkpoint_steps=True,
+)
+r, y, N = result                       # N.shape == (len(y), len(r))
+loss = user_loss(N)
+loss.backward()
+
+# 可选：同时对 log(C2) 求导，所有输入和梯度仍为 FP64。
+log_c2 = r.new_tensor(0.0, requires_grad=True)
+result = solve_bk_differentiable(r, N0, BKConfig(), 0.2, 22,
+                               method="adaptive", log_c2=log_c2)
+```
+
+默认 `method="fixed"` 是显式中点 RK2，`step_size` 指定内部步长；输出间隔仍为
+`config.DE_SOLVER_STEP`。生产路径使用 `method="adaptive"`，复用原来的 RK2
+step-doubling 误差、接受和调步公式。每次 trial 保持原来的五次 RHS 计算；
+仅误差估计使用的完整步不贡献接受轨迹梯度，接受的两个半步包含全部四个 RK stage。
+不应把未做稳定性检查的固定步长用于任意初态和长快度。
+
+## 离散公式和 backward
+
+- K1 的原 `native64.cu`、`kernel.cu` 未改动。新增绑定复用同一 forward 源码前缀、
+  同一 `(log r 面板, GL 径向节点, 平方角度映射 GL 节点)` 求积和同一 reduction。
+  默认阶数为生产的 8×24；小参考实现可用相同的低阶节点验收。
+- CUDA VJP 对 a/b/c/d 独立 Tensor 求梯度，完整累积父偶极子和两子偶极子的贡献。
+  内部边界、N≤1、几何无效判定和非有限处理都继承原分支。
+- K2/Kf 原 `shared.cu` 未改动。VJP 复用 prepared geometry 的全部 12 个字段、
+  5 个距离、Sobol 点、importance weights、coupling、symmetrization 和归一化。
+  `exp_difference`、`expm1` 和绝对 UV cut 判定保持原样；K2、Kf 和总和可独立反传。
+- backward 在 block 共享内存中直接累积系数 VJP，再写入四个长度 Nr−1 的向量。
+  不构造 Nr×Nr Jacobian，也不对每个初态节点重新演化。当前共享内存配置支持
+  K1 至多 1473 个径向节点，覆盖所要求的 571 节点。
+- `log(C2)` 使用解析单切向量链式法则，包括 K1 running coupling、生产 Bessel
+  有理式/Chebyshev 近似及 K2/Kf coupling；没有参数有限差分。
+  `scripts/generate_cuda_sources.py` 从未改动的物理源码生成 backward 所需表达式。
+- 样条保留原 PyTorch Thomas forward。其 VJP 用 PyTorch 解同一个对称三对角系统，
+  再传播回所有 N 节点；没有 CUDA 三次样条求解器。`log(0)` 修复是在取 log 前仅将
+  非正的无效支路输入替换为 1，再由原 `where` 返回 −40，原 forward 定义保持不变。
+- 内存控制使用逐步离散 RK2 adjoint：forward 保持原五次 RHS 的 trial，backward
+  只重算接受解的全部 RK stage，直接向前一个状态返回 VJP，不截断快度方向梯度。
+  固定步长同样采用逐步重算。`checkpoint_steps=False` 可保留完整图作对照。
+  只支持一阶 backward；
+  不支持对 r 网格、样本、采样适应过程和 RK 接受决策求导。
+
+目前支持生产 native64 配置：`NLO_RESUM_DLOG_SLOG`、Balitsky/parent LO coupling、
+smallest/parent resummation、smallest/parent NLO coupling、NF=0/3/4/5、active NF、
+shared Sobol、symmetrization 和 1/4 placements。其他配置会明确拒绝，避免悄悄换公式。
+
+## 重放与可微性边界
+
+每个 epoch 保存原始 Sobol 点、importance edges 和 prepared geometry。每个接受步
+保存 y、h、epoch 和输出边界。每个 autograd stage 保存实际使用的 prepared Tensor；
+后续 importance retraining 不会改变先前 stage 的 backward。
+
+```python
+torch.save(result.replay, "integration.replay.pt")
+plan = torch.load("integration.replay.pt", weights_only=False).to(r.device)
+perturbed = solve_bk_differentiable(r, N0_perturbed, config, maxy, seed,
+                                  replay=plan)
+```
+
+**自适应采样和接受步长不参与求导。** 重放时使用原有分支判定，UV cut、N=0/1
+和阈值处本身是分段或不可微的。中心差分跨越这些分支，或固定步长不稳定，可能
+不收敛；不能通过裁剪梯度、`nan_to_num`、修改物理核或抹掉失败记录来解决。
+`scripts/diagnose_cut_masks.py` 可读取准确的 CUDA cut mask 和分支跳跃贡献，
+仅供诊断，不参与训练 forward/backward。
+
+## 测试和 benchmark
+
+```bash
+PYTHONPATH=src:.testdeps python -m pytest tests -q
+PYTHONPATH=src python scripts/benchmark_gradients.py \
+  --nodes 31 --maxy .2 --samples 100000 --output results/check.json
+PYTHONPATH=src:. python scripts/run_large_acceptance.py \
+  --samples 2048 100000 500000
+python scripts/summarize_results.py
+```
+
+测试检查分项 forward/VJP、相同积分节点的 FP64 参考、多个中心差分尺度、3 个随机
+方向、小 r/过渡/大 r 局部扰动、完整 RHS、RK step、完整演化、log(C2)、checkpoint、
+生产自适应轨迹、UV cancellation、边界、NaN/Inf 和完整 571 初态节点的逐核梯度。
+有限差分仅用于验收，不用于训练梯度。
+
+每个 benchmark 保存 forward/backward 实际耗时、peak allocated/reserved GPU
+memory、梯度、完整轨迹、重放、方向误差与轨迹差。大规模脚本先独立计时各个 Y，
+再严格核对接受步长、importance grid 和轨迹前缀，允许同一组 ±扰动同时验证
+Y=2/4/10。`timed_only` 表示尚未完成方向导数验收。
+
+完整演化采用混合容差 `2e-6 + 5e-4*|方向导数|`，逐核参考使用更严的误差检查。
+相对误差必须结合绝对误差阅读，特别是大 r 已接近饱和时的小响应。
+`scripts/recheck_final_backend.py` 还要求最终实现的整条轨迹逐位一致、全初态梯度
+向量吻合，并以新梯度重新核对每个保存的有限差分结果。`forward_kernel_parity.json`
+记录原 CUDA 与 autograd 包装的逐位对照和成对 CUDA-event 时间。
+
+正式模型训练、HERA 重拟合均未启动。神经网络示例、Filon 及 NLO DIS 梯度接入
+的实际完成状态以验收记录为准。
+
+GitHub 保留源码、测试、文档及 JSON/CSV/log 验收记录和诊断图。
+大型 `results/**/*.pt` 轨迹与重放数据、`results/wheels/` 构建产物仅保存在本地，
+不随 Git 上传。可按上述命令重新生成；构建 wheel 使用 `python -m pip wheel . --no-deps`，
+CUDA 扩展仍在首次调用时针对本机编译。
+
+## Filon 与 NLO DIS Tensor 接口
+
+```python
+from nlo_torch import (make_filon_plan, fourier_bessel_differentiable,
+                       make_dis_replay, structure_function_differentiable)
+from nlo_torch.dis.config import DISConfig, DISOrder
+
+filon = make_filon_plan(r, k)  # 原默认 8192 panels / 24 moments / degree 5
+F = fourier_bessel_differentiable(r, result.N[-1], k, plan=filon)
+
+dis_config = DISConfig(order=DISOrder.NLO)
+dis_plan = make_dis_replay(result, Q2, xbj, dis_config, x0=0.01, seed=22)
+F2, _ = structure_function_differentiable(result, Q2, xbj, replay=dis_plan)
+loss = F2.value + user_momentum_loss(F)
+loss.backward()
+```
+
+Filon 保留原面板、Lobatto 节点、低频 GL 与高频 Hankel/球 Bessel moments、
+log-N 插值阶数及小 r 延拓。SciPy 仅生成固定几何上的线性样条映射和 moments；
+初态及演化振幅始终是连接计算图的 FP64 Tensor，不送入 NumPy。支持原 3/5/7 阶，
+3 阶为 natural cubic，5/7 阶沿用原 not-a-knot 构造。r、k 不参与求导。
+
+DIS 使用原 FP64 PyTorch massive LO/NLO impact factors、qqg 映射、tripole、
+running coupling、rapidity freezing 和 UV subtraction。记录的是真实生产 GL/Vegas
+节点、每次迭代的 importance weights、逆方差合并权重和插值饱和半径搜索结果，
+后续在同一配置上重算已连接的振幅。采样适应、合并权重和半径搜索固定，误差条
+保持为基线统计诊断；只对振幅表以及通过 BK 连到它的参数求导，运动学和 DIS
+自身 coupling 配置固定。未实现 float32 DIS 自定义 CUDA kernels 的 backward。
+两个 plan 都可用 `torch.save` 保存；加载后的 BK、Filon、DIS plan 均支持 `.to(device)`。
+
+`tests/test_tensor_pipeline.py` 验证完整 Tensor 初态 → 真实 BK → Filon + NLO DIS
+loss 的梯度和中心差分。`scripts/neural_initial_state_demo.py` 在全部指定 solver
+case 通过后才执行真实网络演示，检查每个参数张量和三个参数空间方向；最后一层
+具有 Nr 个独立 bias，未采用低维初态形状参数。示例只进行一次 backward 和验证，
+没有 optimizer、正式训练或数据拟合。
+
+```bash
+PYTHONPATH=src python scripts/neural_initial_state_demo.py --gate-status
+PYTHONPATH=src python scripts/neural_initial_state_demo.py
+```
