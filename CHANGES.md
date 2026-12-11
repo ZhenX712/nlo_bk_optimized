@@ -1,5 +1,22 @@
 # 修改文件清单
 
+## 2026-12-12：experimental 真实初态梯度优化
+
+- 新增 `scripts/direct_initial_state_optimization.py`：读取指定正式反演初态、全网格
+  FP64 logits、实际 replay/动态 BK 双重下降检验，以及高 MC 预算和独立 seed 验证。
+- 新增 `src/nlo_torch/bk/frozen_mask_diagnostics.py`、
+  `scripts/generate_frozen_mask_diagnostics.py`、两个 `frozen_mask64.cu` 和
+  `scripts/diagnose_frozen_masks.py`：记录接受轨迹的全部 RK trial stage，诊断固定
+  UV mask 及其他振幅分支；原生产 CUDA forward 不变。
+- 新增 `scripts/verify_optimization_replays.py` 和
+  `scripts/report_initial_state_optimization.py`：梯度/轨迹重放、显存测量、图表及报告。
+  `scripts/complete_optimization_gradient_records.py` 补齐每次更新后的实际初态梯度，
+  与产生该步的更新前梯度分别保存。
+- 新增 `tests/test_frozen_mask_diagnostics.py`、
+  `tests/test_direct_initial_state_optimization.py`；实验记录位于
+  `results/experimental_gradient_optimization/`，结论见 `OPTIMIZATION_VALIDATION.md`。
+- 已有 VJP、离散 RK2 adjoint、Filon/DIS backward 和 `acceptance_gate` 均未修改。
+
 `torch_nlo_clean/` 是受保护的生产版本，未修改。`src/nlo_torch/` 是独立副本；
 下列是相对于生产副本的新增和实际修改，其余复制文件内容一致。
 

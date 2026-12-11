@@ -1,5 +1,30 @@
 # FP64 differentiable NLO BK
 
+独立的完整初态优化实验见 [OPTIMIZATION_VALIDATION.md](OPTIMIZATION_VALIDATION.md)。
+`scripts/direct_initial_state_optimization.py` 使用正式反演的 571 节点真实初态、
+固定 C2、真实自适应 BK 和可微 Filon；先验证实际下降，再做高积分预算和独立 seed
+复核。`scripts/diagnose_frozen_masks.py` 提供全 RK stage 的固定 UV/振幅分支诊断。
+这些路径均标记 experimental，不改变原 `acceptance_gate`，不启动正式训练。
+
+复现实验（需 FP64 CUDA 环境；完整交叉验证会运行多次真实 BK）：
+
+```bash
+PYTHONPATH=src python scripts/direct_initial_state_optimization.py \
+  --input results/experimental_gradient_optimization \
+  --output results/experimental_gradient_optimization/reproduction \
+  --updates 3 --seed 7 --seeds 7 59
+PYTHONPATH=src python scripts/verify_optimization_replays.py \
+  --output results/experimental_gradient_optimization/reproduction
+PYTHONPATH=src python scripts/complete_optimization_gradient_records.py \
+  --output results/experimental_gradient_optimization/reproduction
+PYTHONPATH=src python scripts/report_initial_state_optimization.py \
+  --output results/experimental_gradient_optimization/reproduction
+```
+
+已归档真实初态的 FP64 CSV、原动量网格、来源配置与 SHA256；重载会校验 CSV，
+不依赖原反演网络或 Emulator。精确饱和节点和生产固定下边界保持原值。
+大型 `.pt` 中间产物仅保留本地；JSON、CSV、正式 Gauss24/40 对照与图表随代码保存。
+
 独立实现位于 `src/nlo_torch/`。原生产目录 `torch_nlo_clean/` 保持不变，
 原始文件 SHA256 位于 `results/production_sha256.json`，测试会检查内容和文件清单。
 实际结果见 [VALIDATION.md](VALIDATION.md)，文件清单见 [CHANGES.md](CHANGES.md)。
