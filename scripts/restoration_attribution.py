@@ -29,7 +29,7 @@ def windows(r, c):
     )
 
 
-def radial(path, label, original):
+def radial(path, label, original, *, out=OUT):
     z = np.load(path / "candidate.npz")
     before, after, g, gz, jac, r, active = [
         z[k]
@@ -79,7 +79,7 @@ def radial(path, label, original):
         raw_predicted_share_1_4=windows(r, gz * raw)["r1_4"],
         regions=regs,
     )
-    folder = OUT / label
+    folder = out / label
     folder.mkdir(exist_ok=True)
     np.savez_compressed(
         folder / "radial.npz",

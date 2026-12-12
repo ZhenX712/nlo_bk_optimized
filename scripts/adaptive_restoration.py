@@ -85,6 +85,8 @@ def kkt(q, info, r, k, path, expected, gamma_log_r=None):
                     loc["k_end"] = float(k[idx + 1])
             elif label.startswith("gamma"):
                 loc = {"r": float(fields[idx])}
+            elif label.startswith("evolved_"):
+                loc = dict(objective=label.removeprefix("evolved_"))
             elif label.startswith("small"):
                 loc = {"r": 0.001}
             else:
@@ -147,6 +149,8 @@ def linear_audit(model, geometry, p, info):
 
 
 class Run:
+    maxy = 2.0
+
     def __init__(self):
         self.r, self.original, self.k, self.bk, self.cfg, self.obj, self.model = base.setup(H)
         self.c = base.InitialConstraints(self.r, self.original, self.obj)
@@ -154,7 +158,7 @@ class Run:
         self.kn = self.k.cpu().numpy()
         self.restore(START)
 
-    def restore(self, folder):
+    def restore(self, folder, *, event=log):
         self.parent = folder
         self.state = pt(folder / "accepted.pt")
         self.g = pt(folder / "after_gradients.pt")
@@ -196,7 +200,7 @@ class Run:
                     == self.g["record"]["loss"]
                 )
             self.priors[mc, seed] = rec
-        log(
+        event(
             "restored",
             source=rel(folder),
             loss=self.g["record"]["loss"],
@@ -260,7 +264,8 @@ class Run:
         atomic_json(R / "restored.json", result)
         return entries
 
-    def proposal(self, path, radius, model=None, *, extra_log_r=()):
+    def proposal(self, path, radius, model=None, *, extra_log_r=(), tangents=None,
+                 scale=None, event=log, gauss=None):
         model = self.model if model is None else model
         path.mkdir(parents=True, exist_ok=True)
         file = path / "proposal.json"
@@ -269,6 +274,7 @@ class Run:
             assert rec["parent"] == rel(self.parent) and rec["radius"] == radius
             return rec
         mask = model.active
+        gradient = self.gz if scale is None else self.gz * scale
         rec = dict(parent=rel(self.parent), radius=radius, dimension=int(mask.sum()), passed=False)
         pre = path / "qp"
         torch.cuda.synchronize()
@@ -282,11 +288,11 @@ class Run:
                 geometry = base.InitialConstraints(
                     self.r, self.original, self.obj, extra_log_r=extra_log_r
                 )
-            p, info = base.projected_direction(model, geometry, self.gz, radius, pre)
+            p, info = base.projected_direction(model, geometry, gradient, radius, pre, tangents=tangents)
         except RuntimeError as exc:
             rec.update(reason="QP", error=str(exc), seconds=time.perf_counter() - start)
             atomic_json(file, rec)
-            log("qp_failed", path=rel(path), reason=str(exc))
+            event("qp_failed", path=rel(path), reason=str(exc))
             return rec
         torch.cuda.synchronize()
         rec["qp_s"] = time.perf_counter() - start
@@ -294,12 +300,14 @@ class Run:
         rec["all_rows_linear"] = linear_audit(model, geometry, p, info)
         rec["peak_bytes"] = torch.cuda.max_memory_allocated()
         z = self.z.clone()
-        z[mask] += p
+        physical_p = p if scale is None else p * scale[mask]
+        z[mask] += physical_p
         with torch.no_grad():
             n = torch.func.functional_call(self.model, {"logits": z})
         assert torch.equal(n[~mask], self.n[~mask])
         dn = n - self.n
-        raw = -radius * self.gz[mask] / self.gz[mask].norm()
+        raw = -radius * gradient[mask] / gradient[mask].norm()
+        raw_logits = raw if scale is None else raw * scale[mask]
         fields = dict(
             r=self.r,
             N_before=self.n,
@@ -310,9 +318,11 @@ class Run:
             gradient_logits=self.gz,
             jacobian=self.jac,
             mask=mask,
-            raw=raw,
-            projected=p,
+            raw=raw_logits,
+            projected=physical_p,
         )
+        if scale is not None:
+            fields.update(scale=scale, raw_metric=raw, projected_metric=p)
         np.savez_compressed(
             path / "candidate.npz", **{key: v.detach().cpu().numpy() for key, v in fields.items()}
         )
@@ -362,13 +372,13 @@ class Run:
             and rec["predicted_N"] > 0
         ):
             ok, formal, arrays = base.formal_initial_guard(
-                self.r, n, self.k, self.cfg, self.n, gauss=initial_gauss
+                self.r, n, self.k, self.cfg, self.n, gauss=initial_gauss if gauss is None else gauss
             )
             rec["formal_initial"] = formal
             np.savez_compressed(path / "initial_gauss.npz", Gauss24=arrays[0], Gauss40=arrays[1])
             rec["passed"] = ok and all(x["violations"] == 0 for x in formal["gamma"].values())
         atomic_json(file, rec)
-        log(
+        event(
             "projection",
             path=rel(path),
             passed=rec["passed"],
@@ -388,13 +398,13 @@ class Run:
         for mult in (16, 8, 4, 2, 1):
             self.proposal(R / "trust_region_scan" / f"x{mult}", past[-1]["radius"] * mult)
 
-    def evaluate(self, path, mc, seed):
+    def evaluate(self, path, mc, seed, *, event=log):
         """Dynamic trajectory is checkpointed before the independent audit."""
         assert read(path / "proposal.json")["passed"]
         n = torch.from_numpy(np.load(path / "candidate.npz")["N_after"]).cuda()
         dest = saved(path, mc, seed)
         dest.mkdir(parents=True, exist_ok=True)
-        log("evaluate", path=rel(dest))
+        event("evaluate", path=rel(dest))
         if (dest / "record.json").exists():
             state = pt(dest / "state.pt")
             plan = pt(dest / "replay.pt")
@@ -402,16 +412,17 @@ class Run:
                 torch.equal(state["N0"], n.cpu())
                 and plan.config == replace(self.bk, MCINTPOINTS=mc)
                 and plan.seed == seed
+                and plan.maxy == self.maxy
             )
             record = read(dest / "record.json")
             if "formal_metrics" in record:
                 return record
             N, y, s = [state[x].cuda() for x in ("NrY", "y", "spectrum")]
         else:
-            primary = (mc, seed) == CONFIGS[0] and "radial_ablation" not in path.parts
+            primary = (mc, seed) == CONFIGS[0] and "radial_ablation" not in path.parts and "metric" not in path.parts
             if primary:
                 n = n.detach().requires_grad_(True)
-            f, s, timing = base.forward(self.r, n, self.bk, mc, seed, self.obj, gradient=primary)
+            f, s, timing = base.forward(self.r, n, self.bk, mc, seed, self.obj, gradient=primary, maxy=self.maxy)
             if primary:
                 self.graph = (path, n, f, s)
             n, s = n.detach(), s.detach()
@@ -426,7 +437,7 @@ class Run:
                 ),
             )
             record = read(dest / "record.json")
-            log("forward_done", path=rel(dest), loss=record["metrics"]["focused"], **timing)
+            event("forward_done", path=rel(dest), loss=record["metrics"]["focused"], **timing)
         assert bool(torch.isfinite(N).all() & torch.isfinite(s).all() & (N > 0).all())
         np.savez_compressed(
             dest / "state.npz",
@@ -447,7 +458,7 @@ class Run:
             original_formal_scope=base.physical_audit(self.r, N, self.k, formal, y, self.cfg),
         )
         atomic_json(dest / "record.json", record)
-        log("formal_done", path=rel(dest), seconds=record["formal_audit_s"])
+        event("formal_done", path=rel(dest), seconds=record["formal_audit_s"])
         return record
 
     def validate(self, path, configs):
@@ -555,11 +566,11 @@ def run_scan(run, wait=False):
             run.validate(path, CONFIGS[:1])
 
 
-def initial_gauss(r, logs, k, order):
+def initial_gauss(r, logs, k, order, *, root=R):
     import hashlib
     from concurrent.futures import ThreadPoolExecutor
 
-    cache = R / "initial_gauss_cache"
+    cache = root / "initial_gauss_cache"
     cache.mkdir(exist_ok=True)
     name = hashlib.sha256(r.tobytes() + logs.tobytes() + k.tobytes()).hexdigest()
     file = cache / f"{name}_{order}.npy"

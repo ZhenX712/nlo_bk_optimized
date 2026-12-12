@@ -173,13 +173,13 @@ def violation_metrics(s, y, objective):
     )
 
 
-def forward(r, n, bk, samples, seed, objective, replay=None, gradient=False):
+def forward(r, n, bk, samples, seed, objective, replay=None, gradient=False, *, maxy=2.0):
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
     with torch.set_grad_enabled(gradient):
         f = solve_bk_differentiable(
-            r, n, replace(bk, MCINTPOINTS=samples), 2.0, seed, method="adaptive", replay=replay
+            r, n, replace(bk, MCINTPOINTS=samples), maxy, seed, method="adaptive", replay=replay
         )
         s = objective.spectra(f.N)
     torch.cuda.synchronize()
@@ -548,7 +548,7 @@ def project_qp(d, A, b, radius, *, diagnostics=None):
     return p, info
 
 
-def projected_direction(model, constraints, gradient, radius, output, proposal_norm=None):
+def projected_direction(model, constraints, gradient, radius, output, proposal_norm=None, *, tangents=None):
     start_time = time.perf_counter()
     z = model.logits[model.active].detach()
     g = gradient[model.active].detach()
@@ -559,7 +559,12 @@ def projected_direction(model, constraints, gradient, radius, output, proposal_n
     raw = -min(radius, proposal_norm if proposal_norm is not None else radius) * g / g.norm()
 
     def families(v):
-        return constraints.families(amplitude_from_active(model, v), qp=True)
+        groups = constraints.families(amplitude_from_active(model, v), qp=True)
+        # Optional sparse evolved VJPs in the current QP coordinates.
+        # Each pair (row, bound) enforces row @ step <= bound.
+        for key, (row, bound) in (tangents or {}).items():
+            groups["evolved_"+key] = (row @ (v-z) - bound).reshape(1)
+        return groups
 
     baseline = families(z)
     names = list(baseline)
@@ -570,6 +575,8 @@ def projected_direction(model, constraints, gradient, radius, output, proposal_n
     # with reflection into the feasible interior. Half the existing feasible
     # slack is retained. These stricter local targets do not change formal thresholds.
     target = torch.where(values <= 0, -0.5 * values, -2.0 * values)
+    if tangents:
+        target[-len(tangents):] = z.new_tensor([b for _,b in tangents.values()])
     selected = set()
     rows = {}
     rounds = []
@@ -627,6 +634,8 @@ def projected_direction(model, constraints, gradient, radius, output, proposal_n
             else:
                 add.extend((start + np.flatnonzero(part > 0)).tolist())
         if iteration == 0:
+            if tangents:
+                add.extend(range(len(values)-len(tangents),len(values)))
             # Nearest initial spectral constraints are near-active even before a
             # predicted crossing. No BK VJP is used for these Jacobian rows.
             for j in (0, 1):

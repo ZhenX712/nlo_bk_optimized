@@ -1,4 +1,4 @@
-"""High-budget forward only. Resume actual production RK2 from verified Y=2 prefixes."""
+"""High-budget forward only. Resume actual production RK2 from a verified common prefix."""
 
 import argparse
 import time
@@ -131,7 +131,7 @@ def archive():
     return audit_long(folder, source["formal_config"])
 
 
-def audit_long(folder, cfg, prefix=None):
+def audit_long(folder, cfg, prefix=None, *, count=11, event=log):
     if (folder / "audit.json").exists():
         return read(folder / "audit.json")
     t = time.perf_counter()
@@ -141,9 +141,9 @@ def audit_long(folder, cfg, prefix=None):
     arrays = []
     if prefix is not None:
         prior = np.load(prefix / "formal_spectra.npz")
-        assert np.array_equal(y[:11], prior["y"]) and np.array_equal(k, prior["k"])
-        arrays.append([prior["Gauss24"], prior["Gauss40"]])
-    for first in range(11 if prefix else 0, len(y), 16):
+        assert np.array_equal(y[:count], prior["y"][:count]) and np.array_equal(k, prior["k"])
+        arrays.append([prior["Gauss24"][:count], prior["Gauss40"][:count]])
+    for first in range(count if prefix else 0, len(y), 16):
         end = min(first + 16, len(y))
         sub = folder / f"slices_{first:02d}_{end - 1:02d}"
         sub.mkdir(exist_ok=True)
@@ -159,7 +159,7 @@ def audit_long(folder, cfg, prefix=None):
         formal_s=time.perf_counter() - t,
     )
     atomic_json(folder / "audit.json", info)
-    log("long_formal", path=rel(folder), seconds=info["formal_s"])
+    event("long_formal", path=rel(folder), seconds=info["formal_s"])
     return info
 
 
@@ -170,24 +170,32 @@ class TracedState(SharedNLOState):
 
 
 @torch.no_grad()
-def extend(run, source, label):
-    folder = OUT / label
+def extend(run, source, label, *, seed=7, out=OUT, event=log, checkpoint=None):
+    folder = out / label
     folder.mkdir(exist_ok=True)
-    p = saved(source, 500000, 7)
+    p = saved(source, 500000, seed)
     s = pt(p / "state.pt")
     replay = pt(p / "replay.pt")
     r = run.r
     assert (
         replay.config == run.bk
-        and replay.seed == 7
-        and replay.maxy == 2
+        and replay.seed == seed
+        and replay.maxy in (2,3)
         and replay.method == "adaptive"
     )
-    assert torch.equal(s["N0"], pt(source / "accepted.pt")["N0"]) and torch.equal(s["r"], r.cpu())
+    assert torch.equal(s["N0"], pt((checkpoint or source) / "accepted.pt")["N0"]) and torch.equal(s["r"], r.cpu())
+    if replay.maxy == 3:
+        # The standalone Y=3 endpoint is clipped to exactly 3. Production
+        # Y=10 reaches 3.0000000000000004. Share only the exact prefix to 2.8.
+        assert len(s["y"]) == 16 and abs(float(s["y"][-2])-2.8)<1e-12
+        stop=[i for i,step in enumerate(replay.steps) if step.output][-2]+1
+        replay.steps=replay.steps[:stop]
+        s["NrY"],s["y"]=s["NrY"][:-1],s["y"][:-1]
+    count=len(s["y"])
     file = folder / "resume.pt"
     if (folder / "trajectory.npz").exists():
-        assert np.array_equal(np.load(folder / "trajectory.npz")["NrY"][:11], s["NrY"].numpy())
-        return audit_long(folder, run.cfg, p)
+        assert np.array_equal(np.load(folder / "trajectory.npz")["NrY"][:count], s["NrY"].numpy())
+        return audit_long(folder, run.cfg, p, count=count, event=event)
     torch.cuda.reset_peak_memory_stats()
     begin = time.perf_counter()
     if not file.exists():
@@ -226,9 +234,9 @@ def extend(run, source, label):
         )
     else:
         state = pt(file)
-    assert state["source"] == rel(p) and torch.equal(state["N"][:11], s["NrY"])
+    assert state["source"] == rel(p) and torch.equal(state["N"][:count], s["NrY"])
     shared = TracedState(
-        seed=7,
+        seed=seed,
         points=replay.epochs[0].points.cuda(),
         edges=state["edges"].cuda(),
         trained_epoch=state["epoch"],
@@ -248,7 +256,7 @@ def extend(run, source, label):
             Y,
             N,
             run.bk,
-            7,
+            seed,
             shared_state=shared,
         )
         if run.bk.FORCE_POSITIVE_N:
@@ -277,7 +285,7 @@ def extend(run, source, label):
         torch.save(state, file.with_suffix(".tmp"))
         file.with_suffix(".tmp").replace(file)
         if (len(state["y"]) - 1) % 5 == 0:
-            log("long_checkpoint", label=label, y=new_y, elapsed=time.perf_counter() - begin)
+            event("long_checkpoint", label=label, y=new_y, elapsed=time.perf_counter() - begin)
     np.savez_compressed(
         folder / "trajectory.npz", r=run.rn, y=state["y"].numpy(), NrY=state["N"].numpy(), k=run.kn
     )
@@ -285,9 +293,10 @@ def extend(run, source, label):
         folder / "provenance.json",
         dict(
             source=rel(p),
-            seed=7,
+            seed=seed,
             MC=500000,
             C2=run.bk.C2,
+            exact_prefix_outputs=count,
             h_recovered=state["recovered_h"],
             recovery_seconds=state["recovery_seconds"],
             verified_exact_reconstructed_output=True,
@@ -295,7 +304,7 @@ def extend(run, source, label):
             intervals=state["intervals"],
         ),
     )
-    return audit_long(folder, run.cfg, p)
+    return audit_long(folder, run.cfg, p, count=count, event=event)
 
 
 if __name__ == "__main__":

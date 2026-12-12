@@ -28,12 +28,12 @@ def hash_array(x):
     return hashlib.sha256(memoryview(x.contiguous().numpy()).cast("B")).hexdigest()
 
 
-def save_sampling(path, bank):
+def save_sampling(path, bank, *, maxy=2.0, outputs=11):
     folder = path.parent
     replay = pt(path)
     record = read(folder / "record.json")
     assert json.loads(json.dumps(replay.metadata())) == record["replay"]
-    assert replay.maxy == 2 and replay.method == "adaptive"
+    assert replay.maxy == maxy and replay.method == "adaptive"
     assert replay.config.C2 == 0.77971565338098747
     key = (replay.seed, replay.config.MCINTPOINTS)
     assert key[::-1] in CONFIGS
@@ -51,7 +51,7 @@ def save_sampling(path, bank):
         )
     assert all(s.epoch in epochs and s.h > 0 for s in replay.steps)
     state = pt(folder / "state.pt")
-    assert sum(s.output for s in replay.steps) + 1 == len(state["y"]) == 11
+    assert sum(s.output for s in replay.steps) + 1 == len(state["y"]) == outputs
     assert torch.equal(replay.r, state["r"])
     assert torch.equal(state["NrY"][0], state["N0"])
     f = folder / "state.npz"
@@ -61,7 +61,7 @@ def save_sampling(path, bank):
         assert np.isfinite(portable[name]).all() and portable[name].dtype == np.float64
     formal = np.load(folder / "formal_spectra.npz")
     for method in ("Gauss24", "Gauss40"):
-        assert formal[method].shape == (11, 8002)
+        assert formal[method].shape == (outputs, 8002)
         assert np.isfinite(formal[method]).all()
     if START in folder.parents:
         dest = R / "trust_region_scan" / "history_3" / folder.name

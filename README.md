@@ -1,5 +1,13 @@
 # FP64 differentiable NLO BK
 
+[多快度约束恢复实验](MULTI_RAPIDITY_RESTORATION.md) 从第 13 步检查点继续到 Ymax=3。
+附 [切片梯度与冲突](RAPIDITY_GRADIENT_CONFLICTS.md)、
+[γ′ 活跃约束](GAMMA_ACTIVE_CONSTRAINTS.md)、
+[度量对照](METRIC_SENSITIVITY.md) 和
+[双种子 Y=10 审计](LONG_RAPIDITY_VALIDATION.md)。
+[完整实验记录](results/multi_rapidity_restoration) 使用生产 FP64 BK、Filon 和独立积分，
+保留所有拒绝记录。实验改善不能替代正式验收。
+
 自适应信赖域续跑从第 3 次已接受更新的 **更新后梯度** 开始。实验记录见
 [自适应恢复](ADAPTIVE_RESTORATION.md)、[径向限制对照](RADIAL_ABLATION.md)、
 [BK 响应](BK_RESPONSE_MECHANISM.md) 和 [长快度审计](LONG_RAPIDITY_VALIDATION.md)。

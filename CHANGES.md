@@ -1,5 +1,16 @@
 # 修改文件清单
 
+## 2026-12-12 多快度约束恢复（experimental）
+
+- `scripts/multi_rapidity.py`、`multi_rapidity_search.py`、`multi_early.py`、`multi_guards.py` 从第 13 步恢复，计算分快度目标、稀疏演化 VJP、低快度保护和四配置验收。
+- `scripts/multi_metric.py`、`multi_long.py`、`multi_mechanism.py` 分别执行独立度量对照、长快度验证和代表性响应分解。
+- `scripts/multi_directional.py` 仅做事后方向导数复核。`verify_multi_rapidity.py` 核实磁盘数据、采样、梯度、违规位置和接受链。
+- `scripts/multi_analysis.py`、`multi_conflicts.py`、`multi_tables.py`、`multi_controls.py`、`multi_postprocess.py` 汇总工作集诊断、径向贡献、冲突、图表和时间。
+- 复用脚本 `adaptive_restoration.py`、`constrained_initial_state_optimization.py`、`restoration_attribution.py`、`restoration_response.py`、`restoration_long.py`、`verify_adaptive_restoration.py` 增加可选参数，保留历史默认设置。
+- `tests/test_multi_rapidity.py` 覆盖聚焦目标、切片梯度、度量、保护条件及违规位置迁移。
+- `results/multi_rapidity_restoration/`、`MULTI_RAPIDITY_RESTORATION.md`、`RAPIDITY_GRADIENT_CONFLICTS.md`、`METRIC_SENSITIVITY.md`、`GAMMA_ACTIVE_CONSTRAINTS.md`、`LONG_RAPIDITY_VALIDATION.md`、`README.md`、`CHANGES.md` 收录实验和复现说明。历史长快度报告原文保留。
+- 未修改 `src/`、生产物理核、正式谱策略、历史结果或 acceptance_gate。
+
 ## 2026-12-12 自适应信赖域与径向响应（experimental）
 
 - `scripts/adaptive_restoration.py` 从历史更新后梯度续跑，保留扫描、KKT、拒绝及四组独立复核。

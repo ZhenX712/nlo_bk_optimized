@@ -33,12 +33,12 @@ def sources(label):
     return ROOT / ref["parent"], ROOT / ref["source"]
 
 
-def trajectory(label, before, after):
+def trajectory(label, before, after, *, root=R):
     r, y, n1, n2 = [x.numpy() for x in (before["r"], before["y"], before["NrY"], after["NrY"])]
     assert torch.equal(before["r"], after["r"]) and torch.equal(before["y"], after["y"])
     dn = n2 - n1
     reln = dn / n1
-    out = R / "bk_response" / label
+    out = root / "bk_response" / label
     out.mkdir(exist_ok=True, parents=True)
     bound = (r >= 1.199) & (r <= 3.702)
     delta_gamma = stable_delta_gamma(r, n1[0], n2[0])
@@ -69,8 +69,8 @@ def trajectory(label, before, after):
         im = top.pcolormesh(r, y, a, cmap="RdBu_r", vmin=-m, vmax=m, shading="auto")
         fig.colorbar(im, ax=top)
         top.set(title=title, ylabel="Y")
-        for j in (0, 1, 2, 4, 5, 6, 8, 10):
-            mid.plot(r, a[j], label=f"{y[j]:.1f}", color=plt.cm.viridis(j / 11))
+        for j in ((0,1,2,4,5,6,8,10) if len(y)==11 else (0,1,2,5,9,10,12,len(y)-1)):
+            mid.plot(r, a[j], label=f"{y[j]:.1f}", color=plt.cm.viridis(j / len(y)))
         mid.legend(ncol=4, fontsize=8)
         for ax in (top, mid):
             ax.set(xscale="log", xlabel="r [GeV⁻¹]")
@@ -106,8 +106,8 @@ def band_partition(r):
 
 
 @torch.no_grad()
-def fourier(run, label, before, after):
-    out = R / "fourier_response" / label
+def fourier(run, label, before, after, *, root=R):
+    out = root / "fourier_response" / label
     out.mkdir(exist_ok=True, parents=True)
     if (out / "summary.json").exists():
         return
@@ -180,7 +180,7 @@ def fourier(run, label, before, after):
         ax.axhline(0, color="0.5", lw=0.6)
     axes[0].plot(k.cpu(), sa[-1, lo:hi].cpu(), label="Before")
     axes[0].plot(k.cpu(), sb[-1, lo:hi].cpu(), label="After")
-    axes[0].set(xlabel="k [GeV]", ylabel="S(k, Y=2)")
+    axes[0].set(xlabel="k [GeV]", ylabel=f"S(k, Y={float(before['y'][-1]):.3g})")
     for series, name in zip(averaged[:, -1], read(out / "summary.json")["groups"]):
         axes[1].plot(k.cpu(), series.cpu(), label=name)
     axes[1].plot(k.cpu(), actual[-1].cpu(), "k--", label="Total")
@@ -192,8 +192,8 @@ def fourier(run, label, before, after):
 
 
 @torch.no_grad()
-def kernel(run, label, parent, before, after):
-    folder = R / "kernel_decomposition" / label
+def kernel(run, label, parent, before, after, *, root=R, indices=(0,5,10)):
+    folder = root / "kernel_decomposition" / label
     folder.mkdir(exist_ok=True, parents=True)
     if (folder / "summary.json").exists():
         return
@@ -239,7 +239,7 @@ def kernel(run, label, parent, before, after):
         for a in [0.003839, 0.1, 1.0, 3.0, 5.0, 10.0, 20.0, 30.0]
     ]
     details = []
-    for i in [0, 5, 10]:
+    for i in indices:
         interps = [_evolution_interpolators(n, r, p.config) for n in states[:, i]]
         for j in positions:
             file = folder / f"y{i:02d}_r{j:03d}.npz"
@@ -300,7 +300,7 @@ def kernel(run, label, parent, before, after):
             rhs_residual=float(error),
             per_factor_max_error=maxerr.tolist(),
             scope=(
-                "Frozen before geometry. Right epoch at Y=1, left limiting epoch at Y=2. "
+                "Frozen before geometry. Right epoch at interior boundaries and left at final Y. "
                 "Independent finite response, not integrated causal fractions."
             ),
             epoch_hashes=p.metadata()["epochs"],
@@ -309,7 +309,7 @@ def kernel(run, label, parent, before, after):
         ),
     )
     fig, axes = plt.subplots(1, 3, figsize=(13, 4), layout="constrained")
-    for ax, i in zip(axes, [0, 5, 10]):
+    for ax, i in zip(axes, indices):
         for component, name in zip(delta[i], ["K1", "K2", "Kf", "total"]):
             ax.semilogx(run.rn, component, label=name)
         ax.set(xlim=(0.05, 100), title=f"Y = {y[i]:.1f}", xlabel="Parent r [GeV⁻¹]", ylabel="Δ RHS")
