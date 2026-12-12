@@ -111,3 +111,13 @@ PYTHONPATH=src python scripts/report_constrained_optimization.py
 实验路径 `results/constrained_gradient_optimization/`，输入 provenance、原始 FP64 CSV、完整梯度、N0、NrY、谱、replay、接受步长、QP 冲突、时间与显存均保存。较大的 .pt 文件按原 gitignore 留在本地；CSV/JSON/NPZ/日志/图表随分支保存，portable NPZ 包含完整梯度和状态。旧实验缓存与正式 Filon plan 存在时只读复用；新机器没有二进制缓存时会从已归档 CSV 建立真实基准轨迹和 Filon plan，不调用原网络。
 
 图表：[all_rapidity_spectra](results/constrained_gradient_optimization/figures/all_rapidity_spectra.png), [gamma_restoration](results/constrained_gradient_optimization/figures/gamma_restoration.png), [gradient_cosines](results/constrained_gradient_optimization/figures/gradient_cosines.png), [gradient_radial](results/constrained_gradient_optimization/figures/gradient_radial.png), [initial_and_delta](results/constrained_gradient_optimization/figures/initial_and_delta.png), [initial_constraint_protection](results/constrained_gradient_optimization/figures/initial_constraint_protection.png), [loss_and_cross_validation](results/constrained_gradient_optimization/figures/loss_and_cross_validation.png), [per_rapidity_violations](results/constrained_gradient_optimization/figures/per_rapidity_violations.png), [raw_and_projected](results/constrained_gradient_optimization/figures/raw_and_projected.png), [worst_negative_interval](results/constrained_gradient_optimization/figures/worst_negative_interval.png)
+
+<!-- RADIAL_ATTRIBUTION_START -->
+## 受约束更新的径向贡献
+
+原始至最终更新的 |G δN0| 中，90.558% 集中在原生节点 r=1.199–3.702 GeV⁻¹；贡献峰值 r=2.9764，原始 |G| 峰值 r=0.0038389。因此当前可行下降主要由稀薄侧到过渡起点的形状变化实现，不能仅依据原始梯度峰值判定控制区域。
+
+![共享对数径向轴的五联图](results/constrained_gradient_optimization/radial_attribution/five_radial_fields.png)
+
+[完整径向分析与分区表](RADIAL_ATTRIBUTION.md)。这是当前更新的局部贡献诊断，不是负谱起因的因果证明；完整谱物理验收状态不变。
+<!-- RADIAL_ATTRIBUTION_END -->

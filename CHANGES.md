@@ -1,5 +1,13 @@
 # 修改文件清单
 
+## 2026-12-12：径向贡献诊断
+
+- 新增 `scripts/analyze_radial_restoration.py`：原始至最终、各步的五联图，共享 log r
+  坐标；按原始 N0 与固定 r 分区统计离散 GδN，并核对保存的预测下降。
+- 新增 `tests/test_radial_attribution.py`、`RADIAL_ATTRIBUTION.md` 及
+  `results/constrained_gradient_optimization/radial_attribution/` 内的 CSV/NPZ/PNG/PDF。
+- 原有报告增加径向诊断入口，生成器保留该节；原始轨迹、梯度与物理验收状态不变。
+
 ## 2026-12-12：experimental constrained restoration
 
 - 新增 `scripts/constrained_initial_state_optimization.py`：原始归档输入、高 MC 预算

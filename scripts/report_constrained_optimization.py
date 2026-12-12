@@ -784,6 +784,9 @@ def report(output):
             ),
         ]
     )
+    radial_section = output / "radial_attribution/report_section.md"
+    if radial_section.exists():
+        text.extend(["", radial_section.read_text().strip()])
     (ROOT / "CONSTRAINED_OPTIMIZATION.md").write_text("\n".join(text) + "\n")
     atomic_json(
         output / "report_summary.json",

@@ -1,5 +1,10 @@
 # FP64 differentiable NLO BK
 
+五个径向量的统一对数坐标诊断见 [RADIAL_ATTRIBUTION.md](RADIAL_ATTRIBUTION.md)。
+`PYTHONPATH=src python scripts/analyze_radial_restoration.py` 仅使用已保存的 FP64
+梯度与受约束更新，在 CPU 上绘制初态、负梯度、实际变化、Δγ 和逐节点 GδN；
+同时保留分区贡献与局部预测/实际下降的差异，不重跑 BK 或修改验收标准。
+
 高预算约束恢复实验见 [CONSTRAINED_OPTIMIZATION.md](CONSTRAINED_OPTIMIZATION.md)。
 `scripts/constrained_initial_state_optimization.py` 从同一原始正式初态起步，以 100000 点
 真实负谱梯度构造 566 维 active-set QP，保护初态谱约束并恢复原阈值下的 γ 非增。
