@@ -1,5 +1,12 @@
 # FP64 differentiable NLO BK
 
+[物理振幅度量实验](PHYSICAL_AMPLITUDE_RESTORATION.md) 从第 23 步实际状态比较了三组 A/B 控制。
+选取自适应 B 继续至第 36 步，主预算联合目标下降 79.17%，负谱点 778 → 409。
+Y=2 恢复正性，Y=2.2–2.8 仍有负谱，原生产动态梯度验收状态不变。
+详见[计时对照](MULTISTEP_METRIC_COMPARISON.md)、[γ′ 与高 k 限制](GAMMA_METRIC_INTERACTION.md)、
+[径向贡献](RADIAL_CONTRIBUTION_EVOLUTION.md)、[长快度复核](LONG_RAPIDITY_VALIDATION.md)、
+[复核及恢复命令](results/physical_amplitude_restoration/REPRODUCE.md)。
+
 [多快度约束恢复实验](MULTI_RAPIDITY_RESTORATION.md) 从第 13 步检查点继续到 Ymax=3。
 附 [切片梯度与冲突](RAPIDITY_GRADIENT_CONFLICTS.md)、
 [γ′ 活跃约束](GAMMA_ACTIVE_CONSTRAINTS.md)、

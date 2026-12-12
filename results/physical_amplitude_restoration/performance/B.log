@@ -1,0 +1,46 @@
+{"t": 1797074398.8476446, "event": "chain_start", "branch": "B", "through": 26}
+{"t": 1797074401.4874365, "event": "restored_23", "source": "results/multi_rapidity_restoration/proposals/step_23/try_00", "gradient": 1501.3272196172404, "qp": ["raw", "projected", "active", "logits", "gradient"]}
+{"t": 1797074411.280928, "event": "interruption", "branch": "B", "seconds": 12.42925185803324, "error": "Traceback (most recent call last):\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py\", line 233, in main\n    end=advance_chain(run,args.branch,args.through)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py\", line 213, in advance_chain\n    entry=run.advance(branch,idx,parent,radius)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py\", line 178, in advance\n    self.local_vjps(parent)\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_amplitude.py\", line 108, in local_vjps\n    n,f,s=self.graph_for(path)\n          ^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/multi_rapidity.py\", line 201, in graph_for\n    flow, s, timing = base.forward(\n                      ^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py\", line 181, in forward\n    f = solve_bk_differentiable(\n        ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 242, in solve_bk_differentiable\n    N = apply_step(N,step.h,plan.epochs[step.epoch].prepared)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 237, in apply_step\n    return _RK2Checkpoint.apply(value,logc,r,prepared,config,h,radial_order,angular_order,method,host_c2,None)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 157, in forward\n    return rk2_step(N,h,rhs) if method=='fixed' else _two_halves(N,h,rhs)\n                                                     ^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 129, in _two_halves\n    return rk2_step(rk2_step(N,h/2,rhs),h/2,rhs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 125, in rk2_step\n    return N+h*rhs(N+.5*h*rhs(N))\n               ^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 155, in <lambda>\n    rhs=lambda n:derivative_components(r,n,config,prepared,log_c2=logc,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py\", line 102, in derivative_components\n    if not bool(torch.isfinite(rhs).all()):\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyboardInterrupt\n"}
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py", line 240, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py", line 233, in main
+    end=advance_chain(run,args.branch,args.through)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py", line 213, in advance_chain
+    entry=run.advance(branch,idx,parent,radius)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_search.py", line 178, in advance
+    self.local_vjps(parent)
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/physical_amplitude.py", line 108, in local_vjps
+    n,f,s=self.graph_for(path)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/multi_rapidity.py", line 201, in graph_for
+    flow, s, timing = base.forward(
+                      ^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 181, in forward
+    f = solve_bk_differentiable(
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 242, in solve_bk_differentiable
+    N = apply_step(N,step.h,plan.epochs[step.epoch].prepared)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 237, in apply_step
+    return _RK2Checkpoint.apply(value,logc,r,prepared,config,h,radial_order,angular_order,method,host_c2,None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 157, in forward
+    return rk2_step(N,h,rhs) if method=='fixed' else _two_halves(N,h,rhs)
+                                                     ^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 129, in _two_halves
+    return rk2_step(rk2_step(N,h/2,rhs),h/2,rhs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 125, in rk2_step
+    return N+h*rhs(N+.5*h*rhs(N))
+               ^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 155, in <lambda>
+    rhs=lambda n:derivative_components(r,n,config,prepared,log_c2=logc,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/differentiable.py", line 102, in derivative_components
+    if not bool(torch.isfinite(rhs).all()):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

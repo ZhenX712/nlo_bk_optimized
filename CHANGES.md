@@ -1,5 +1,15 @@
 # 修改文件清单
 
+## 物理振幅度量对照与第 23–36 步续跑（experimental）
+
+- 入口与数据恢复由 `scripts/physical_amplitude.py`、`physical_search.py`、`physical_edges.py`、`physical_protocols.py` 完成。复用原 Jacobian、QP、信赖域、正式审计与真实 BK。
+- `scripts/physical_inward.py` 和 `physical_recovery.py` 记录独立向内保护对照与第 35 步耗尽后的恢复。保持原验收边界。
+- `scripts/physical_attribution.py`、`physical_diagnostics.py`、`physical_replay_analysis.py`、`physical_failures.py`、`physical_gauss_audit.py`、`physical_long.py` 负责径向与乘子、方向与种子、分支、失败 QP、高 k 相消及长快度诊断。
+- `scripts/physical_comparison.py`、`physical_ledger.py`、`physical_figures.py`、`verify_physical_amplitude.py` 汇总分支成本、图和独立检查点证据。新增 `tests/test_physical_amplitude.py`。
+- `scripts/multi_rapidity.py`、`multi_rapidity_search.py`、`multi_analysis.py`、`multi_directional.py`、`multi_long.py` 增加可选目录、日志、工作点和度量诊断接口。 `radial_ablation.py` 对加权坐标的诊断应用相同的梯度变换，`verify_constrained_candidates.py` 可选返回违规极值。
+- 新增 [主报告](PHYSICAL_AMPLITUDE_RESTORATION.md)、[计时对照](MULTISTEP_METRIC_COMPARISON.md)、[γ′ 报告](GAMMA_METRIC_INTERACTION.md)、[径向归因](RADIAL_CONTRIBUTION_EVOLUTION.md)，在 [长快度报告](LONG_RAPIDITY_VALIDATION.md) 前追加本轮结果。README 增加导航，独立输出位于 [results/physical_amplitude_restoration](results/physical_amplitude_restoration)。
+- 保留旧实验、生产核、自动微分、积分、边界与 acceptance_gate。大型 PyTorch 缓存在实验机，仓库中保留数值数组、采样记录、哈希、完整实测日志及恢复说明。
+
 ## 2026-12-12 多快度约束恢复（experimental）
 
 - `scripts/multi_rapidity.py`、`multi_rapidity_search.py`、`multi_early.py`、`multi_guards.py` 从第 13 步恢复，计算分快度目标、稀疏演化 VJP、低快度保护和四配置验收。

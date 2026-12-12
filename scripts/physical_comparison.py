@@ -75,6 +75,22 @@ def attempts(entry, events):
         if ev["event"] in ("replay_for_vjp", "early_prefix") and ev["path"] == entry["source"]:
             parts["replay"] += ev["forward_s"]
             only["replay"] += ev["forward_s"]
+    # Keep the three-step measurement invariant after continuation. The stage
+    # that prepares step 27 was computed after selection on the step-26 state.
+    if entry["index"] == 26:
+        for counts in (parts, only):
+            counts["guards_backward"] = 0.0
+            counts["replay"] = 0.0
+    if entry["index"] == 27 and entry["branch"] == "selected":
+        prep, _ = work(ROOT / entry["parent"])
+        replay = sum(
+            e["forward_s"]
+            for e in events
+            if e["event"] == "replay_for_vjp" and e["path"] == entry["parent"]
+        )
+        for counts in (parts, only):
+            counts["guards_backward"] += prep["guards_backward"]
+            counts["replay"] += replay
     trust = read(folder / "trust.json")
     proposal = read(folder / "proposal.json")
     kkt = proposal["kkt"]
