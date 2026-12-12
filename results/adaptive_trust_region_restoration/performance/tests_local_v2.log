@@ -1,0 +1,72 @@
+.......F..............                                                   [100%]
+=================================== FAILURES ===================================
+______ test_production_quadrature_parallel_chunks_keep_global_panel_count ______
+
+tmp_path = PosixPath('/tmp/pytest-of-a/pytest-7/test_production_quadrature_par0')
+
+    def test_production_quadrature_parallel_chunks_keep_global_panel_count(tmp_path):
+        from adaptive_restoration import audited_gauss
+
+        r = np.geomspace(1.0e-6, 1.0e3, 33)
+        y = np.array([0.0, 0.2])
+        k = np.geomspace(0.01, 0.2, 39)
+        logs = np.log(1.0 - np.exp(-(r[None, :] ** 1.4) * np.array([0.04, 0.06])[:, None]))
+>       a, b = audited_gauss(tmp_path, r, logs, k, y)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_adaptive_restoration.py:148:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts/adaptive_restoration.py:519: in audited_gauss
+    results.append(np.concatenate(list(pool.map(block, np.array_split(k, 10))), axis=1))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../下载/yes/envs/python3.12/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../下载/yes/envs/python3.12/lib/python3.12/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+../../下载/yes/envs/python3.12/lib/python3.12/concurrent/futures/_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../下载/yes/envs/python3.12/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../下载/yes/envs/python3.12/lib/python3.12/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/adaptive_restoration.py:514: in block
+    return gauss(r, logs, np.r_[kk, k[-1]], order=order)[:, :-1]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+r = array([1.00000000e-06, 1.91095297e-06, 3.65174127e-06, 6.97830585e-06,
+       1.33352143e-05, 2.54829675e-05, 4.869675...1.07460783e+01, 2.05352503e+01, 3.92418976e+01,
+       7.49894209e+01, 1.43301257e+02, 2.73841963e+02, 5.23299115e+02])
+log_n = array([[-2.25605908e+01, -2.16539478e+01, -2.07473048e+01,
+        -1.98406620e+01, -1.89340191e+01, -1.80273762e+01,
+...        -3.64775501e-05, -1.02700071e-11,  0.00000000e+00,
+         0.00000000e+00,  0.00000000e+00,  0.00000000e+00]])
+k = array([0.01      , 0.01082026, 0.0117078 , 0.01266814, 0.2       ])
+taper = (600.0, 850.0), order = 24
+
+    def gauss_spectra(r, log_n, k, taper=(600., 850.), order=24):
+        """Use no Filon weights; split spline zero crossings before clipping log N.
+
+        Like the archived transform, the final BK boundary node is omitted.
+        """
+        r = np.asarray(r, dtype=np.float64)[:-1]
+        values = np.asarray(log_n, dtype=np.float64)
+        single = values.ndim == 1
+        values = np.atleast_2d(values)[..., :-1]
+        k = np.asarray(k, dtype=np.float64)
+        if (values.shape[-1] != len(r) or len(r) < 6 or not np.all(np.diff(r) > 0)
+                or r[0] <= 0 or k.min() < 0 or order < 12):
+            raise ValueError("Invalid reference integration grids")
+        lo, hi = taper
+        if not 0 < lo < hi <= r[-1]:
+>           raise ValueError("Taper outside the radial grid")
+E           ValueError: Taper outside the radial grid
+
+../nlobk_formal/3phase_gamma_flexible/src/quadrature.py:23: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_adaptive_restoration.py::test_production_quadrature_parallel_chunks_keep_global_panel_count
+1 failed, 21 passed in 1.64s

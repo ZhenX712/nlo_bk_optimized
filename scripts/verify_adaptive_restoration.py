@@ -1,5 +1,6 @@
-"""Audit the experiment from disk on CPU. No forward, QP update or BK backward."""
+"""Audit the experiment from disk on CPU. Optional missing scan JVPs use CUDA. No BK execution."""
 
+import argparse
 import hashlib
 import json
 import time
@@ -10,10 +11,12 @@ from adaptive_restoration import (
     CONFIGS,
     ROOT,
     START,
+    H,
     R,
     atomic_json,
     base,
     digest,
+    linear_audit,
     pt,
     read,
     rel,
@@ -178,5 +181,42 @@ def verify():
     )
 
 
+def scan_linear_audit():
+    """Backfill only missing initial JVP records from the first radius scan."""
+    dest = R / "trust_region_scan/linear_audit.json"
+    if dest.exists():
+        return
+    start = time.perf_counter()
+    r, n, _, _, _, obj, model = base.setup(H)
+    geometry = base.InitialConstraints(r, n, obj)
+    states = {}
+    for m in [1, 2, 4, 8, 16]:
+        folder = dest.parent / f"x{m}"
+        rec = read(folder / "proposal.json")
+        if "all_rows_linear" in rec:
+            states[m] = rec["all_rows_linear"]
+            continue
+        z = np.load(folder / "candidate.npz")
+        with torch.no_grad():
+            model.logits.copy_(torch.from_numpy(z["logits_before"]).cuda())
+            assert np.array_equal(model().cpu().numpy(), z["N_before"])
+        p = torch.from_numpy(z["projected"]).cuda()
+        states[m] = linear_audit(model, geometry, p, read(folder / "qp.json"))
+    atomic_json(
+        dest,
+        dict(
+            rows=states,
+            seconds=time.perf_counter() - start,
+            peak_bytes=torch.cuda.max_memory_allocated(),
+        ),
+    )
+    print(f"Verified linearization of {len(states)} scanned directions.")
+
+
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--scan-linear", action="store_true")
+    if parser.parse_args().scan_linear:
+        scan_linear_audit()
+    else:
+        verify()

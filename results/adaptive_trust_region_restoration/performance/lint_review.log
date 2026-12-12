@@ -1,0 +1,941 @@
+E501 Line too long (210 > 100)
+   --> scripts/adaptive_restoration.py:116:101
+    |
+114 | …,
+115 | …
+116 | …rm); dual_p=dual_scaled R/row_norm for original projection objective 0.5||p-raw||^2. L2 residual uses mu*(||u||^2-1)/2.",
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+117 | …
+118 | …
+    |
+
+E501 Line too long (164 > 100)
+   --> scripts/adaptive_restoration.py:231:101
+    |
+229 | …
+230 | …
+231 | …nt chain rule, loss, NrY, spectra, steps, sampling configuration and epoch fingerprints verified",
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+232 | …
+233 | …
+    |
+
+E501 Line too long (113 > 100)
+   --> scripts/constrained_initial_state_optimization.py:253:101
+    |
+251 |         reference_interval=region,
+252 |         training_allowed_for_positivity=metrics["maximum"] > 0,
+253 |         scope="Real FP64 forward and component VJPs on archived exact original-initial sampling/accepted stages",
+    |                                                                                                     ^^^^^^^^^^^^^
+254 |     )
+255 |     for name, loss in components.items():
+    |
+
+E501 Line too long (171 > 100)
+   --> scripts/constrained_initial_state_optimization.py:420:101
+    |
+418 | …
+419 | …
+420 | …at the unchanged original 1e-12 threshold; finite-grid evaluation of the same derivative definition",
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+421 | …
+422 | …
+    |
+
+E501 Line too long (108 > 100)
+   --> scripts/constrained_initial_state_optimization.py:557:101
+    |
+555 |     if not bool(torch.isfinite(g).all()) or float(g.norm()) == 0:
+556 |         raise RuntimeError(
+557 |             "No finite nonzero negative-spectrum gradient; no restoration descent direction can be asserted"
+    |                                                                                                     ^^^^^^^^
+558 |         )
+559 |     raw = -min(radius, proposal_norm if proposal_norm is not None else radius) * g / g.norm()
+    |
+
+E501 Line too long (156 > 100)
+   --> scripts/constrained_initial_state_optimization.py:748:101
+    |
+746 | …"
+747 | …
+748 | …ties, with numerical inward buffer only in QP; final audit uses unchanged original thresholds"
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+749 | …
+750 | …
+    |
+
+E501 Line too long (161 > 100)
+   --> scripts/constrained_initial_state_optimization.py:752:101
+    |
+750 | …
+751 | …bool((baseline[name] > 0).any())],
+752 | …existing positive residuals inside by their own magnitude; final official thresholds unchanged",
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+753 | …
+754 | …
+    |
+
+E501 Line too long (182 > 100)
+   --> scripts/constrained_initial_state_optimization.py:951:101
+    |
+949 | …
+950 | …
+951 | …te/replay, then failed on duplicate experimental keyword before writing timing; no fabricated measurement",
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+952 | …
+953 | …
+    |
+
+E501 Line too long (119 > 100)
+   --> scripts/constrained_initial_state_optimization.py:978:101
+    |
+976 |         Filon_vs_Gauss40_max_abs=float((s - torch.from_numpy(b).to(s)).abs().max()),
+977 |         original_formal_scope=physical_audit(r, f.N, obj.k, torch.from_numpy(b).to(s), f.y, config),
+978 |         extended_scope="Strict decrease at every saved Y over all 8001 adjacent k intervals, including band junctions",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+979 |         **timing,
+980 |     )
+    |
+
+E501 Line too long (119 > 100)
+   --> scripts/constrained_initial_state_optimization.py:995:101
+    |
+993 |     if (Path(output) / "restoration.json").exists():
+994 |         raise FileExistsError(
+995 |             "Restoration history already exists; use a new --output directory. Existing records are never overwritten."
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+996 |         )
+997 |     output = Path(output)
+    |
+
+E501 Line too long (111 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1011:101
+     |
+1009 |         limitations=[],
+1010 |         uncompleted=[],
+1011 |         primary="Full-rapidity normalized negative-spectrum maximum squared plus Top-32 positive square means",
+     |                                                                                                     ^^^^^^^^^^^
+1012 |         formal_thresholds=dict(
+1013 |             positive_floor=config["constraints"]["positive_floor"],
+     |
+
+E501 Line too long (109 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1079:101
+     |
+1077 |             summary["status"] = "no_actual_negative_violation"
+1078 |             summary["uncompleted"].append(
+1079 |                 "Actual trajectory has no negative-spectrum violation; no positivity descent update asserted"
+     |                                                                                                     ^^^^^^^^^
+1080 |             )
+1081 |             break
+     |
+
+E501 Line too long (115 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1249:101
+     |
+1247 |                 if not entry["cross_validated"]:
+1248 |                     summary["uncompleted"].append(
+1249 |                         "Further updates not executed because the first required cross-validation condition failed"
+     |                                                                                                     ^^^^^^^^^^^^^^^
+1250 |                     )
+1251 |                     summary["status"] = "cross_validation_failed"
+     |
+
+E501 Line too long (145 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1262:101
+     |
+1260 | …escent"
+1261 | …
+1262 | …ial guards and actual high-budget primary descent; requested later updates not executed"
+     |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1263 | …
+1264 | …
+     |
+
+E501 Line too long (347 > 100)
+   --> scripts/report_adaptive_restoration.py:230:80
+    |
+228 | …
+229 | …
+230 | …['ran_BK'] for x in failures)} 个在初态阶段终止。第 6 步写入完整检查点后主动中断并恢复。第 7 步起，针对之前出现的点间超限，在 r=1e−5 至 1.25e−5 增加 1601 个 log-r 探针，并在此前超限峰附近各加 101 点用于求解。原始网格、全段极值和正式阈值继续独立验收。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+231 | …
+232 | … 条件数 |",
+    |
+
+E501 Line too long (106 > 100)
+   --> scripts/report_adaptive_restoration.py:232:70
+    |
+230 |         f"共有 {len(failures)} 个主线提议被拒绝，按主要原因计为 {dict(counts)}。其中 {sum(not x['ran_BK'] for x in failures)} 个在初…
+231 |         "",
+232 |         "| 步 | 有效递减行 / γ′ 行 | 原提议上界 | 有约束预测 | 移除初态谱递减 | 移除 γ′ | 活跃行条件数 |",
+    |                                                                                                     ^^^^^^
+233 |         "|---:|---:|---:|---:|---:|---:|---:|",
+234 |     ]
+    |
+
+E501 Line too long (102 > 100)
+   --> scripts/report_adaptive_restoration.py:237:101
+    |
+235 |     for d in diag:
+236 |         lines.append(
+237 |             f"| {d['step']} | {d['active_Y0_strict_decrease']} / {d['active_gamma_nonincreasing']} | "
+    |                                                                                                     ^^
+238 |             + " | ".join(
+239 |                 fmt(d[key])
+    |
+
+E501 Line too long (138 > 100)
+   --> scripts/report_adaptive_restoration.py:258:67
+    |
+256 | …dual", "complementarity")
+257 | …
+258 | … 小奇异值之比。完整分族对照见 accepted_updates/bottlenecks.csv。固定边界始终消元。",
+    |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+259 | …
+260 | … 过移除 γ′ 的增益。γ′ 尽管有大量活跃行，对有限步的限制还体现在点间极值导致的拒绝和重解。工作集行数、乘子和非线性可行性反映不同信息…
+    |
+
+E501 Line too long (227 > 100)
+   --> scripts/report_adaptive_restoration.py:260:63
+    |
+258 | …ates/bottlenecks.csv。固定边界始终消元。",
+259 | …
+260 | … 限步的限制还体现在点间极值导致的拒绝和重解。工作集行数、乘子和非线性可行性反映不同信息。单族对照未审计或演化，不能作为可行更新。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+261 | …
+262 | …
+    |
+
+E501 Line too long (113 > 100)
+   --> scripts/report_adaptive_restoration.py:299:66
+    |
+297 |         "## 主预算逐快度审计",
+298 |         "",
+299 |         f"表中比较第 3 步和第 {idx} 步的 Filon 谱，宽度和点数覆盖全 k。完整区间端点与两组独立积分另存分切片表。",
+    |                                                                                                      ^^^^^^^^^^^^
+300 |         "",
+301 |         "| Y | 最小谱 | 最小值 k | 负谱点 | 负区宽度 | 回升 | 平段 | 附加严格递减违规 |",
+    |
+
+E501 Line too long (274 > 100)
+   --> scripts/report_adaptive_restoration.py:398:75
+    |
+396 | …
+397 | …
+398 | …  {first['focused']:.10g} 变为 {last['focused']:.10g}，下降 **{change:.4%}**。负谱点 {first['negative_points']} → {last['negative_points']}。运行记录状态为 `{stats['status']}`。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+399 | …
+400 | …:.3g}、k={last['worst']['k_at_minimum']:.8g}。原 Y=2 窗口中有 {y2['original_fail']} 个低于 floor 的点。附加全 Y≤2、全 k 低于 floor 的点数为 {last['below_floor']}，严格递减违规 {sum(x['…
+    |
+
+E501 Line too long (336 > 100)
+   --> scripts/report_adaptive_restoration.py:400:89
+    |
+398 | …  {first['focused']:.10g} 变为 {last['focused']:.10g}，下降 **{change:.4%}**。负谱点 {first['negative_points']} → {last['negative_points']}。运行记录状态为 `{stats['status']}`。",
+399 | …
+400 | …:.3g}、k={last['worst']['k_at_minimum']:.8g}。原 Y=2 窗口中有 {y2['original_fail']} 个低于 floor 的点。附加全 Y≤2、全 k 低于 floor 的点数为 {last['below_floor']}，严格递减违规 {sum(x['strict'] for x in final['rows'])}。完整物理验收未通过。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+401 | …
+402 | …
+    |
+
+E501 Line too long (485 > 100)
+   --> scripts/report_adaptive_restoration.py:404:83
+    |
+402 | …
+403 | …
+404 | … 与。四个饱和节点与下端边界保持原值。复用第 3 步 after_gradients.pt，核对完整振幅、链式梯度、Loss、轨迹、采样配置和接受步。各候选要求确切初态通过 Filon、五次样条 γ、逐点及全分段 γ′ 极值、边界和独立 Gauss24/40 审计。γ′≤1e−12，γ cap 0.98，small-r 探针与原值一致。正式正性 floor 1e−12，Y=0 严格递减 margin 1e−4，检查全部 8001 对相邻动量。原指标及附加指标分列于 cross_validation/slices.csv。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+405 | …
+406 | …
+    |
+
+E501 Line too long (210 > 100)
+   --> scripts/report_adaptive_restoration.py:408:61
+    |
+406 | …
+407 | …
+408 | … 后略短，扩大半径的效果由重新求解和真实演化确认。表中实际下降为同一历史起点的主预算结果。只有标为接受的候选进入正式链。",
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+409 | …
+410 | …
+    |
+
+E501 Line too long (303 > 100)
+   --> scripts/report_adaptive_restoration.py:441:79
+    |
+439 | …
+440 | …
+441 | …f}。16 倍提议在 r≈1.056e−5 处存在点间 γ′ 极大值 1.038e−10，未送入 BK。ρ>0.9 且步长占半径至少 95% 时半径翻倍，0.5≤ρ≤0.9 时保持。受保护条件失败、交叉验证失败或明显失配均拒绝并折半重新求解。单步最多 9 次尝试。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+442 | …
+443 | …kt.json 提供有效行位置、缩放乘子及原变量乘子 λp=Rλu/‖A行‖。乘子仅适用于该投影问题。KKT 残差针对最终分离工作集，全网格另按原非线性约束检查。线性缓冲目标与正式物理边界分开记录。counterfactual.json 仅在最后工作集中…
+    |
+
+E501 Line too long (349 > 100)
+   --> scripts/report_adaptive_restoration.py:443:64
+    |
+441 | …f}。16 倍提议在 r≈1.056e−5 处存在点间 γ′ 极大值 1.038e−10，未送入 BK。ρ>0.9 且步长占半径至少 95% 时半径翻倍，0.5≤ρ≤0.9 时保持。受保护条件失败、交叉验证失败或明显失配均拒绝并折半重新求解。单步最多 9 次尝试。",
+442 | …
+443 | …kt.json 提供有效行位置、缩放乘子及原变量乘子 λp=Rλu/‖A行‖。乘子仅适用于该投影问题。KKT 残差针对最终分离工作集，全网格另按原非线性约束检查。线性缓冲目标与正式物理边界分开记录。counterfactual.json 仅在最后工作集中移除约束族，供局部诊断，未用于正式更新。",
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+444 | …
+445 | …
+    |
+
+E501 Line too long (276 > 100)
+   --> scripts/report_adaptive_restoration.py:458:101
+    |
+456 | …
+457 | …
+458 | …g} / {step['actual']:.6g} | {step['rho']:.5g} | {step['negatives'][-1]} | {step['minima'][-1]:.7g} | {p['extrema']['maximum_gamma_prime']:.4g} | {rad['q05']:.4g}–{rad['q95']:.4g} |"
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+459 | …
+460 | …
+    |
+
+E501 Line too long (137 > 100)
+   --> scripts/report_adaptive_restoration.py:478:101
+    |
+476 | …
+477 | …
+478 | …'loss']:.8g} | {a['negative']} → {b['negative']} | {b['min']:.7g} | {b['strict']} |"
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+479 | …
+480 | …"]):
+    |
+
+E501 Line too long (181 > 100)
+   --> scripts/report_adaptive_restoration.py:495:69
+    |
+493 | …
+494 | …
+495 | … 谱值改善，积分违规及负谱点不得增加。仅深度改善且计数持平的步/MC/seed 为 {', '.join(stalled) or '无'}。",
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+496 | …
+497 | …
+    |
+
+E501 Line too long (340 > 100)
+   --> scripts/report_adaptive_restoration.py:512:93
+    |
+510 | …
+511 | …
+512 | …_4'] for x in radii):.3%}。峰值从 {radii[0]['peak']:.6g} 移至 {radii[-1]['peak']:.6g}。同一范围的未投影 logits 预测份额从 {radii[0]['raw_predicted_share_1_4']:.3%} 变为 {radii[-1]['raw_predicted_share_1_4']:.3%}。每步分位点按当步贡献重新计算。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+513 | …
+514 | … 测为 {data['G3_prediction']:.10g}，实际动态下降为 {data['actual_sum']:.10g}。含前三步的三个量分别为 {data['all_steps_local_sum']:.10g}、{data['G_archive_prediction']:.10g}、{data['all_steps_actual']:.10g}。全程直接求离散内积，不再乘径向测度。固定原…
+    |
+
+E501 Line too long (403 > 100)
+   --> scripts/report_adaptive_restoration.py:514:75
+    |
+512 | …4'] for x in radii):.3%}。峰值从 {radii[0]['peak']:.6g} 移至 {radii[-1]['peak']:.6g}。同一范围的未投影 logits 预测份额从 {radii[0]['raw_predicted_share_1_4']:.3%} 变为 {radii[-1]['raw_predicted_share_1_4']:.3%}。每步分位点按当步贡献重新计算。",
+513 | …
+514 | … 测为 {data['G3_prediction']:.10g}，实际动态下降为 {data['actual_sum']:.10g}。含前三步的三个量分别为 {data['all_steps_local_sum']:.10g}、{data['G_archive_prediction']:.10g}、{data['all_steps_actual']:.10g}。全程直接求离散内积，不再乘径向测度。固定原始与当步初态两套分区的有利、抵消贡献见每步 regions.csv。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+515 | …
+516 | …
+    |
+
+E501 Line too long (193 > 100)
+   --> scripts/report_adaptive_restoration.py:519:90
+    |
+517 | …
+518 | …
+519 | …step_{x['index']:02d}/fields.png) · [分区贡献]({PREFIX}/radial_attribution/step_{x['index']:02d}/regions.png)  "
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+520 | …
+521 | …
+    |
+
+E501 Line too long (361 > 100)
+   --> scripts/report_adaptive_restoration.py:523:76
+    |
+521 | …
+522 | …
+523 | … 前观测时段的单位 wall time 降幅为 {stats['rate_per_wall_s']:.6g}/s。单进程峰值分配 {stats['peak_allocated_bytes'] / 2**20:.1f} MiB。各环节见 performance/components.csv 和 events.jsonl。并行诊断与正式计算共享显卡，组件计时有重叠。不能将下降量倍数当作运行速度倍数。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+524 | …
+525 | …  | 其余三组复核 | 重放 | 反向 |",
+    |
+
+E501 Line too long (130 > 100)
+   --> scripts/report_adaptive_restoration.py:525:68
+    |
+523 | …     f"从首次成功恢复到主循环退出的实测时间为 {fmt(stats['optimization_elapsed_s'])} 秒，按当前观测时段的单位 wall time 降幅为 {stat…
+524 | …     "",
+525 | …     "| 明细（秒） | QP | 初态审计 | 初态独立复核 | 主预算正向 | 主预算独立复核 | 其余三组正向 | 其余三组复核 | 重放 | 反向 |",
+    |                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+526 | …     "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+527 | …     *[
+    |
+
+E501 Line too long (116 > 100)
+   --> scripts/report_adaptive_restoration.py:549:57
+    |
+547 |         ],
+548 |         "",
+549 |         "计时仅累计已记录的组件，初态独立积分含缓存命中。限制组 A 复用同一条扫描轨迹。另列物理诊断的墙钟时间如下。",
+    |                                                                                                     ^^^^^^^^^^^^^^^^
+550 |         "",
+551 |         *[
+    |
+
+E501 Line too long (123 > 100)
+   --> scripts/report_adaptive_restoration.py:552:98
+    |
+550 |         "",
+551 |         *[
+552 |             f"- {event.get('label', event.get('path', event['event']))} 的 {event['event']} 用时 {event['seconds']:.2f} 秒"
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+553 |             for event in stats["diagnostic_seconds"]
+554 |         ],
+    |
+
+E501 Line too long (112 > 100)
+   --> scripts/report_adaptive_restoration.py:556:66
+    |
+554 | …     ],
+555 | …     "",
+556 | …     "long_run 包括对应的 long_formal。限制组本地检查、动态演化与上述组件亦有重叠。分项不能相加作为总耗时。",
+    |                                                                                                   ^^^^^^^^^^^^
+557 | …     "",
+558 | …     f"历史前三步的实测下降速率为 0.000871085/2204.81 = 3.951e−7/s。本次计入扫描、拒绝和恢复的主线下降速率约为历史的 {stats['rate_pe…
+    |
+
+E501 Line too long (331 > 100)
+   --> scripts/report_adaptive_restoration.py:558:73
+    |
+556 | … 作为总耗时。",
+557 | …
+558 | … 主线下降速率约为历史的 {stats['rate_per_wall_s'] / (0.00087108500001741 / 2204.81):.2f} 倍。起点、诊断并发和运行流程有差异，因果对照限于同一起点的半径扫描。到本报告统计时实验总时长约为 {stats['report_wall_since_restore_s']:.1f} 秒。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+559 | …
+560 | …
+    |
+
+E501 Line too long (146 > 100)
+   --> scripts/report_adaptive_restoration.py:562:73
+    |
+560 | …
+561 | …
+562 | …on plan 与 replay。命令会跳过已完成记录，主链与对照独立保存。大体积 .pt 仅保存在本地。",
+    |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+563 | …
+564 | …
+    |
+
+E501 Line too long (117 > 100)
+   --> scripts/report_adaptive_restoration.py:565:101
+    |
+563 |         "",
+564 |         "```bash",
+565 |         "export PYTHONPATH=src:.testdeps:scripts OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 TORCH_CUDA_ARCH_LIST=12.0",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^
+566 |         "python scripts/adaptive_restoration.py --updates 10",
+567 |         "python scripts/radial_ablation.py",
+    |
+
+E501 Line too long (406 > 100)
+   --> scripts/report_adaptive_restoration.py:576:79
+    |
+574 | …
+575 | …
+576 | …_region_scan/history_3 下。独立 CPU 验证首先调用 torch.set_default_dtype(torch.float64)，再创建 SobolEngine。初次复核只在 draw 指定 FP64，发现首点的 6 个分量有差异，已定位到引擎构造所用默认类型。原演化从构造前即为 FP64。逐个 epoch 复核的样本、prepared geometry 与本地文件哈希见 performance/verification.json。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+577 | …
+578 | …  Y=2、4、10 严格方向验收仍有失败，MC=500000 对应大规模基准仅计时，详见 [验收记录](VALIDATION.md)。acceptance_gate 保持原状态。VJP 仅对固定 accepted steps、采样、importance grid 与局部分支求导。没有长快度反传、神经网络训练、HERA 拟合或 C² 优化。扫描首次接受步为恢复反向图进行一次必要的固定 replay，轨迹逐点相同。原…
+    |
+
+E501 Line too long (596 > 100)
+   --> scripts/report_adaptive_restoration.py:578:72
+    |
+576 | …_region_scan/history_3 下。独立 CPU 验证首先调用 torch.set_default_dtype(torch.float64)，再创建 SobolEngine。初次复核只在 draw 指定 FP64，发现首点的 6 个分量有差异，已定位到引擎构造所用默认类型。原演化从构造前即为 FP64。逐个 epoch 复核的样本、prepared geometry 与本地文件哈希见 performance/verification.json。",
+577 | …
+578 | …  Y=2、4、10 严格方向验收仍有失败，MC=500000 对应大规模基准仅计时，详见 [验收记录](VALIDATION.md)。acceptance_gate 保持原状态。VJP 仅对固定 accepted steps、采样、importance grid 与局部分支求导。没有长快度反传、神经网络训练、HERA 拟合或 C² 优化。扫描首次接受步为恢复反向图进行一次必要的固定 replay，轨迹逐点相同。原始长快度脚本缺少 Path 导入、B 组最初冲突日志的 NumPy 整数序列化错误均已修复。早期单测的合成 33 点网格未覆盖尾部 taper，改为 160 点后复测。原始报错、中断和不完整计时保留在 performance/。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+579 | …
+580 | …ONG_RAPIDITY_VALIDATION.md)",
+    |
+
+E501 Line too long (124 > 100)
+   --> scripts/report_adaptive_restoration.py:580:88
+    |
+578 |         "历史真实初态的 85 个 RK stage 固定重放方向检查已通过。生产动态分支 571 点、MC=100000 的 Y=2、4、10 严格方向验收仍有失败，MC=…
+579 |         "",
+580 |         "[径向对照](RADIAL_ABLATION.md) · [响应机制](BK_RESPONSE_MECHANISM.md) · [长快度检查](LONG_RAPIDITY_VALIDATION.md)",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+581 |     ]
+582 |     text("ADAPTIVE_RESTORATION", lines)
+    |
+
+E501 Line too long (263 > 100)
+   --> scripts/report_adaptive_restoration.py:593:61
+    |
+591 | …
+592 | …
+593 | … B 组只动 1.199≤r≤3.702，C 组只动 r<1，D 组冻结 B 区间，E 组只动 r≥10。单位为 GeV⁻¹。独立工作变量投影，冻结节点逐点保持原值，所有组仍检查完整初态。对照不进入正式链。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+594 | …
+595 | … 界，通过重解 QP 尽量接近。上界占用率不足时不称为等振幅比较。单位振幅效率按实际下降除以实际扰动范数。预测量为投影后 −gᵤ·d，未经投影的同半径上界和 KKT 数据见各 proposal.jso…
+    |
+
+E501 Line too long (273 > 100)
+   --> scripts/report_adaptive_restoration.py:595:87
+    |
+593 | … B 组只动 1.199≤r≤3.702，C 组只动 r<1，D 组冻结 B 区间，E 组只动 r≥10。单位为 GeV⁻¹。独立工作变量投影，冻结节点逐点保持原值，所有组仍检查完整初态。对照不进入正式链。",
+594 | …
+595 | … 上界，通过重解 QP 尽量接近。上界占用率不足时不称为等振幅比较。单位振幅效率按实际下降除以实际扰动范数。预测量为投影后 −gᵤ·d，未经投影的同半径上界和 KKT 数据见各 proposal.json。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+596 | …
+597 | …相对 A | 单位振幅效率 | 负谱点 | 最小谱 |",
+    |
+
+E501 Line too long (138 > 100)
+   --> scripts/report_adaptive_restoration.py:597:73
+    |
+595 | … 第二组共用 ‖δN‖₂≤{design['target']:.8g} 的上界，通过重解 QP 尽量接近。上界占用率不足时不称为等振幅比较。单位振幅效率按实际下降除以…
+596 | …
+597 | …‖₂ | 幅度上界占比 | 预测下降 | 实际下降 | 相对 A | 单位振幅效率 | 负谱点 | 最小谱 |",
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+598 | …---:|---:|---:|---:|",
+599 | …
+    |
+
+E501 Line too long (309 > 100)
+   --> scripts/report_adaptive_restoration.py:657:64
+    |
+655 | …
+656 | …
+657 | …10⁻¹¹⁴ 量级的行范数，原缓冲不可达。诊断重解至多使用已有正式可行余量的一半作为缓冲，正式不等式不变。另对 γ′ 点间超限的限制组，在超限位置附近增加分离探针再解，保留初次失败。所有成功组仍需通过原网格与全段极值检查。",
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+658 | …
+659 | … 全局最大改善证明。",
+    |
+
+E501 Line too long (369 > 100)
+   --> scripts/report_adaptive_restoration.py:666:90
+    |
+664 | …
+665 | …
+666 | …:.2%}、{measured['D', phases[0]]['relative_to_A']:.2%}。实际振幅达到上界的 {b['amplitude_ratio']:.2%} 和 {d['amplitude_ratio']:.2%} 时，两组取得 A 的 {b['relative_to_A']:.2%}、{d['relative_to_A']:.2%}。B 只使用 32 个节点，主要下降在这个窗口内可以独立实现。D 仍有可行下降。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+667 | …
+668 | … 用同一结果。加大半径后即使补入极值探针，仍出现约 8.27e−11 的 γ′ 峰，未送入 BK。这限制了同幅度推断。C 和 E 在该表的负谱点数未减，只有部分改善。",
+    |
+
+E501 Line too long (240 > 100)
+   --> scripts/report_adaptive_restoration.py:668:84
+    |
+666 | …:.2%}、{measured['D', phases[0]]['relative_to_A']:.2%}。实际振幅达到上界的 {b['amplitude_ratio']:.2%} 和 {d['amplitude_ratio']:.2%} 时，两组取得 A 的 …
+667 | …
+668 | … 用同一结果。加大半径后即使补入极值探针，仍出现约 8.27e−11 的 γ′ 峰，未送入 BK。这限制了同幅度推断。C 和 E 在该表的负谱点数未减，只有部分改善。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+669 | …
+670 | …_ablation/summary.csv)可与各目录 candidate.npz、kkt.json 对照。除 A 和代表候选之外仅核对主预算，状态为 provisional。",
+    |
+
+E501 Line too long (213 > 100)
+   --> scripts/report_adaptive_restoration.py:670:74
+    |
+668 | … 行复用同一结果。加大半径后即使补入极值探针，仍出现约 8.27e−11 的 γ′ 峰，未送入 BK。这限制了同幅度推断。C 和 E 在该表的负谱点数未减…
+669 | …
+670 | …dial_ablation/summary.csv)可与各目录 candidate.npz、kkt.json 对照。除 A 和代表候选之外仅核对主预算，状态为 provisional。",
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+671 | …
+672 | …
+    |
+
+E501 Line too long (318 > 100)
+   --> scripts/report_adaptive_restoration.py:680:91
+    |
+678 | …
+679 | …
+680 | …000、seed=7 实测下降 A={a['actual']:.8g}，C={c['actual']:.8g}，C/A={c['actual'] / a['actual']:.2%}。两组的点数变化分别为 {a['negatives']}、{c['negatives']}。这里只比较小幅度下两条受约束方向，不能外推 C 在大步长下的效果。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+681 | …
+682 | …
+    |
+
+E501 Line too long (118 > 100)
+   --> scripts/report_adaptive_restoration.py:696:101
+    |
+694 |         for key, v in x["check"]["checks"].items():
+695 |             lines.append(
+696 |                 f"| {key.replace('_', ' / ')} | {v['actual']:.8g} | {v['negatives']} | {v['filon']} / {v['formal']} |"
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^
+697 |             )
+698 |     if all(x["actual"] is not None for x in rows):
+    |
+
+E501 Line too long (279 > 100)
+   --> scripts/report_adaptive_restoration.py:724:72
+    |
+722 | …
+723 | …
+724 | …nce grid 和 prepared geometry。Y=1 用右侧 epoch，Y=2 用最后一个左侧 epoch。输出快度上的瞬时源差不等于整条自适应轨迹的积分分解。每例保存 11×571 的 ΔN、相对变化、分项源及动量区间分解。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+725 | …
+726 | … 一个端点做嵌套对称乘积差，Kf 分解乘子与差项。每层用 Δ(ab)=平均 a·Δb+平均 b·Δa，交叉项按乘积树对半分配。cut 切换单列，保留 exp_difference 和对称化。分配依赖所选分组，不能作为唯一因果分解。"…
+    |
+
+E501 Line too long (286 > 100)
+   --> scripts/report_adaptive_restoration.py:726:74
+    |
+724 | …ce grid 和 prepared geometry。Y=1 用右侧 epoch，Y=2 用最后一个左侧 epoch。输出快度上的瞬时源差不等于整条自适应轨迹的积分分解。每例保存 11×571 的 ΔN、相对变化、分项源及动量区间分解。",
+725 | …
+726 | … 一个端点做嵌套对称乘积差，Kf 分解乘子与差项。每层用 Δ(ab)=平均 a·Δb+平均 b·Δa，交叉项按乘积树对半分配。cut 切换单列，保留 exp_difference 和对称化。分配依赖所选分组，不能作为唯一因果分解。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+727 | …
+728 | … 替换，每次只替换一块，累计前后差并平均两种顺序的分块贡献。单块独立替换之和相对真实 ΔS 的差为交互残差。该分解在演化后的 N(Y) 上进行，与初态 G·δN 含义不同。",
+    |
+
+E501 Line too long (254 > 100)
+   --> scripts/report_adaptive_restoration.py:728:65
+    |
+726 | … 一个端点做嵌套对称乘积差，Kf 分解乘子与差项。每层用 Δ(ab)=平均 a·Δb+平均 b·Δa，交叉项按乘积树对半分配。cut 切换单列，保留 exp_difference 和对称化。分配依赖所选分…
+727 | …
+728 | … 序替换，每次只替换一块，累计前后差并平均两种顺序的分块贡献。单块独立替换之和相对真实 ΔS 的差为交互残差。该分解在演化后的 N(Y) 上进行，与初态 G·δN 含义不同。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+729 | …
+730 | …
+    |
+
+E501 Line too long (236 > 100)
+   --> scripts/report_adaptive_restoration.py:745:85
+    |
+743 | …
+744 | …
+745 | …  {a['outside_energy_share']:.3%} 变为 {b['outside_energy_share']:.3%}。Y=2 最深点 k={fo['k_star']:.8g}，谱提升 {fo['delta_at_star']:.8g}。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+746 | …
+747 | …0_correlation']:.5g}。这里对原生 r 节点等权，相关性不代表 γ 的独立因果效应。抽查源项中 UV 分支切换最大比例 {max(z['switch_fraction'] for z in ker[…
+    |
+
+E501 Line too long (361 > 100)
+   --> scripts/report_adaptive_restoration.py:747:91
+    |
+745 | …  {a['outside_energy_share']:.3%} 变为 {b['outside_energy_share']:.3%}。Y=2 最深点 k={fo['k_star']:.8g}，谱提升 {fo['delta_at_star']:.8g}。",
+746 | …
+747 | …0_correlation']:.5g}。这里对原生 r 节点等权，相关性不代表 γ 的独立因果效应。抽查源项中 UV 分支切换最大比例 {max(z['switch_fraction'] for z in ker['details']):.3g}，对应切换项最大绝对值 {max(abs(z['guard']) for z in ker['details']):.3g}。该抽查不覆盖所有 RK stage。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+748 | …
+749 | …
+    |
+
+E501 Line too long (249 > 100)
+   --> scripts/report_adaptive_restoration.py:756:84
+    |
+754 | …
+755 | …
+756 | …n_max']:.3g}，换序差 {fo['order_difference_max']:.3g}。RHS 分项和最大误差 {ker['rhs_residual']:.3g}；抽查 3 个 Y、8 个母半径的因子重构最大绝对误差依次为 "
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+757 | …
+758 | …
+    |
+
+E501 Line too long (107 > 100)
+   --> scripts/report_adaptive_restoration.py:760:74
+    |
+758 |             + "。",
+759 |             "",
+760 |             "在 3.702<r<10 的母半径区间，表中为每个源差在总 RHS 差上的投影 ⟨ΔFᵢ,ΔF⟩/‖ΔF‖²，负值表示抵消。",
+    |                                                                                                      ^^^^^^
+761 |             "",
+762 |             "| Y | K1 | K2 | Kf |",
+    |
+
+E501 Line too long (143 > 100)
+   --> scripts/report_adaptive_restoration.py:781:101
+    |
+779 | …
+780 | …
+781 | …:.5g} | {sum(f1[1:]):.5g} | {f2[2]:.5g} | {f2[1] + f2[3]:.5g} | {x['native'][2]:.5g} |"
+    |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+782 | …
+783 | …
+    |
+
+E501 Line too long (269 > 100)
+   --> scripts/report_adaptive_restoration.py:798:81
+    |
+796 | …
+797 | …
+798 | …}，同点 K2、Kf 分别为 {x['native'][1]:.5g}、{x['native'][2]:.5g}。这里父节点被冻结，仍有瞬时源差，直接显示子偶极带来的跨半径耦合。后续各输出的比较还包含动态步长和采样调整。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+799 | …
+800 | …
+    |
+
+E501 Line too long (288 > 100)
+   --> scripts/report_adaptive_restoration.py:804:68
+    |
+802 | …
+803 | …
+804 | … 原窗口对最深点 ΔS 的贡献为 {f[2]:+.7g}，r>3.702 的两块合计 {sum(f[3:]):+.7g}，区间内外贡献符号与全网格第 4 步相反。两组均改善同一负谱谷。初态的关键自由度与演化后抬升谱值的积分区间不必重合。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+805 | …
+806 | …
+    |
+
+E501 Line too long (272 > 100)
+   --> scripts/report_adaptive_restoration.py:817:83
+    |
+815 | …
+816 | …
+817 | …'peaks'][0]:.7g}，logits 梯度峰在 r={c['logit_peaks'][0]:.7g}。Y=1.8 和 2 的负谱梯度余弦为 {c['amplitude_cosine'][1][2]:.7g}（振幅）、{c['logit_cosine'][1][2]:.7g}（logits）。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+818 | …
+819 | … 方向在两个末端快度均有利。对振幅的原始灵敏度与对 logits 的灵敏度峰相距约三个数量级。第 4 步同半径未投影 logits 提议的 1–4 区间预测占比 94.27%，投影后实际 G·δN 的绝对值占比 94.64%。…
+    |
+
+E501 Line too long (316 > 100)
+   --> scripts/report_adaptive_restoration.py:819:78
+    |
+817 | …'peaks'][0]:.7g}，logits 梯度峰在 r={c['logit_peaks'][0]:.7g}。Y=1.8 和 2 的负谱梯度余弦为 {c['amplitude_cosine'][1][2]:.7g}（振幅）、{c['logit_cosine'][1][2]:.7g}（logits）。",
+818 | …
+819 | … 方向在两个末端快度均有利。对振幅的原始灵敏度与对 logits 的灵敏度峰相距约三个数量级。第 4 步同半径未投影 logits 提议的 1–4 区间预测占比 94.27%，投影后实际 G·δN 的绝对值占比 94.64%。这次集中现象在执行约束投影前已经很强。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+820 | …
+821 | … 依母半径而变。K2 在 Y=1 的投影与总差同向，到 Y=2 转为明显抵消，Kf 投影较小。Y=2 的 1.199–3.702 区间对最深谱点给出大于净提升的正贡献，较大半径的贡献抵消了其中一部分。只看初态敏感度或演化后 ΔN 峰值均无法推断最终积分的符号。",
+    |
+
+E501 Line too long (319 > 100)
+   --> scripts/report_adaptive_restoration.py:821:63
+    |
+819 | … 方向在两个末端快度均有利。对振幅的原始灵敏度与对 logits 的灵敏度峰相距约三个数量级。第 4 步同半径未投影 logits 提议的 1–4 区间预测占比 94.27%，投影后实际 G·δN 的绝对值占比 94.64%。这次集中现象在执行约束投影前已经很强。",
+820 | …
+821 | … 依母半径而变。K2 在 Y=1 的投影与总差同向，到 Y=2 转为明显抵消，Kf 投影较小。Y=2 的 1.199–3.702 区间对最深谱点给出大于净提升的正贡献，较大半径的贡献抵消了其中一部分。只看初态敏感度或演化后 ΔN 峰值均无法推断最终积分的符号。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+822 | …
+823 | …ients.npz 保存穿过全部 RK 阶段的初态总梯度。只有最后两个 Y 的 dL/dS 非零，Y=2 的全部支持位于最深连通区间，Y=1.8 梯度由已核对的总梯度减去 Y=2 VJP 得到。该分析不覆盖动态采样与 cut 决策的导数。",
+    |
+
+E501 Line too long (287 > 100)
+   --> scripts/report_adaptive_restoration.py:823:80
+    |
+821 | … 依母半径而变。K2 在 Y=1 的投影与总差同向，到 Y=2 转为明显抵消，Kf 投影较小。Y=2 的 1.199–3.702 区间对最深谱点给出大于净提升的正贡献，较大半径的贡献抵消了其中一部分。只看初态敏感度或演化后 ΔN 峰值…
+822 | …
+823 | …ients.npz 保存穿过全部 RK 阶段的初态总梯度。只有最后两个 Y 的 dL/dS 非零，Y=2 的全部支持位于最深连通区间，Y=1.8 梯度由已核对的总梯度减去 Y=2 VJP 得到。该分析不覆盖动态采样与 cut 决策的导数。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+824 | …
+825 | …
+    |
+
+E501 Line too long (135 > 100)
+   --> scripts/report_adaptive_restoration.py:839:60
+    |
+837 | …
+838 | …
+839 | … 出快度统计，Δ 列均为当前减基准。新增负区间指在同一 Y 与基准任一负区间都不相交。",
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+840 | …
+841 | … 区间 | Y>2 更深 / 更宽切片数 | 全部回升 / 平段 / 递减违规 | Δ最小谱 Y=4 | Δ高 k 最小谱 Y=8 / 10 |",
+    |
+
+E501 Line too long (152 > 100)
+   --> scripts/report_adaptive_restoration.py:841:72
+    |
+839 | … 计，Δ 列均为当前减基准。新增负区间指在同一 Y 与基准任一负区间都不相交。",
+840 | …
+841 | …Y>2 更深 / 更宽切片数 | 全部回升 / 平段 / 递减违规 | Δ最小谱 Y=4 | Δ高 k 最小谱 Y=8 / 10 |",
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+842 | …
+843 | …
+    |
+
+E501 Line too long (275 > 100)
+   --> scripts/report_adaptive_restoration.py:875:101
+    |
+873 | …
+874 | …
+875 | …rows)} | {sum(len(x['new_disjoint']) for x in change)} | {sum(x['y'] > 2 and x['depth_delta'] > 0 for x in change)} / {sum(x['y'] > 2 and x['width_delta'] > 0 for x in change)} | "
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+876 | …)
+877 | …
+    |
+
+E501 Line too long (161 > 100)
+   --> scripts/report_adaptive_restoration.py:887:91
+    |
+885 | …
+886 | …
+887 | …{a[2.2]['minimum']:.9g}，在 Y=2.4 的负谱点由 {b[2.4]['negative']} 变为 {a[2.4]['negative']}。",
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+888 | …
+889 | …
+    |
+
+E501 Line too long (136 > 100)
+   --> scripts/report_adaptive_restoration.py:903:67
+    |
+901 | …
+902 | …
+903 | … 切片为 {regressed or '无'}。附加严格递减违规数增加的切片为 {worsening or '无'}。",
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+904 | …
+905 | … 网格正性、附加全网格严格递减三项按顺序分列。",
+    |
+
+E501 Line too long (214 > 100)
+   --> scripts/report_adaptive_restoration.py:924:84
+    |
+922 | …
+923 | …
+924 | … 最小值差及形状指标。原始归档基准另见 changes.json。仅执行 MC=500000、seed=7 的长快度诊断，不能估计多 seed 的统计稳定性。",
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+925 | …
+926 | …
+    |
+
+E501 Line too long (353 > 100)
+   --> scripts/report_adaptive_restoration.py:934:71
+    |
+932 | …
+933 | …
+934 | … 前求解器历史记录在 Y≤2 的最大振幅差为 8.98e−13，初态逐点相等。更新态复用各自已核对的 Y≤2 采样和轨迹，重建末输出区间以恢复下一步 h 并检查末值逐点一致，使用生产自适应 RK2 和按 epoch 继续的 importance grid。Y=4、8、10 从同一条完整轨迹提取。未进行长快度反传。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+935 | …
+936 | …oor。Y=8/10 检查 k≥20 的非负性。Y=0 正式严格递减，其他 Y 严格递减另列。宽度为各负区间首尾网格节点间距之和。",
+    |
+
+E501 Line too long (204 > 100)
+   --> scripts/report_adaptive_restoration.py:936:79
+    |
+934 | … 。其与当前求解器历史记录在 Y≤2 的最大振幅差为 8.98e−13，初态逐点相等。更新态复用各自已核对的 Y≤2 采样和轨迹，重建末输出区间以恢复…
+935 | …
+936 | … 正性 floor。Y=8/10 检查 k≥20 的非负性。Y=0 正式严格递减，其他 Y 严格递减另列。宽度为各负区间首尾网格节点间距之和。",
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+937 | …
+938 | …| 回升 / 平段 / 递减违规 |",
+    |
+
+E501 Line too long (114 > 100)
+   --> scripts/report_adaptive_restoration.py:938:73
+    |
+936 |         "使用正式独立 Gauss24/40，表中为 Gauss40。Y=0 全 k 及 Y=2/4 的开区间 1<k<10 采用正性 floor。Y=8/10 检查 k≥20 的非负性。Y=0 …
+937 |         "",
+938 |         "| 初态 | Y | 全 k 最小谱 | k | 负谱点 | 宽度 | 正式范围最小谱 | 正式正性违规 | 回升 / 平段 / 递减违规 |",
+    |                                                                                                     ^^^^^^^^^^^^^^
+939 |         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+940 |     ]
+    |
+
+E501 Line too long (243 > 100)
+   --> scripts/report_adaptive_restoration.py:950:101
+    |
+948 | …
+949 | …
+950 | …['negative']} | {row['width']:.6g} | {fmt(row['original_min'])} | {fmt(row['original_fail'])} | {row['rising']} / {row['flat']} / {row['strict']} |"
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+951 | …
+952 | …
+    |
+
+E501 Line too long (165 > 100)
+   --> scripts/report_adaptive_restoration.py:995:64
+    |
+993 | …omparison.png)",
+994 | …
+995 | … 出本轮优化区间。后续联合恢复应覆盖 Y=1.8–3.0，保留 Y=4 和高 k 尾部保护。本实验未改变优化目标。",
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+996 | …
+997 | …
+    |
+
+E501 Line too long (154 > 100)
+   --> scripts/restoration_response.py:302:101
+    |
+300 | …
+301 | …
+302 | …, left limiting epoch at Y=2. Independent finite response, not integrated causal fractions.",
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+303 | …
+304 | …
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> scripts/verify_adaptive_restoration.py:3:1
+   |
+ 1 |   """Audit the experiment from disk on CPU. No forward, QP update or BK backward."""
+ 2 |
+ 3 | / import hashlib
+ 4 | | import json
+ 5 | | import time
+ 6 | |
+ 7 | | import numpy as np
+ 8 | | import torch
+ 9 | |
+10 | | from adaptive_restoration import (
+11 | |     CONFIGS,
+12 | |     R,
+13 | |     ROOT,
+14 | |     START,
+15 | |     atomic_json,
+16 | |     base,
+17 | |     digest,
+18 | |     pt,
+19 | |     read,
+20 | |     rel,
+21 | |     saved,
+22 | | )
+   | |_^
+help: Organize imports
+   |
+8  | import torch
+   -
+9  | from adaptive_restoration import (
+10 |     CONFIGS,
+   -     R,
+11 |     ROOT,
+12 |     START,
+13 +     R,
+14 |     atomic_json,
+   |
+
+E501 Line too long (231 > 100)
+   --> scripts/verify_adaptive_restoration.py:167:101
+    |
+165 | …
+166 | …
+167 | ….SobolEngine(6, scramble=True, seed=seed).draw(mc, dtype=torch.float64), exact CPU equality with every epoch. RK steps in record.json.",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+168 | …
+169 | …
+    |
+
+E501 Line too long (118 > 100)
+   --> scripts/verify_adaptive_restoration.py:172:101
+    |
+170 |     atomic_json(R / "performance/verification.json", result)
+171 |     print(
+172 |         f"Verified {len(steps)} accepted steps, {len(replays)} closed replays and {len(long_runs)} long trajectories."
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^
+173 |     )
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/test_adaptive_restoration.py:197:5
+    |
+196 |   def test_candidate_needs_all_budgets_and_independent_formal_improvement(tmp_path, monkeypatch):
+197 | /     import adaptive_restoration as runner
+198 | |     from types import SimpleNamespace
+    | |_____________________________________^
+199 |
+200 |       monkeypatch.setattr(runner, "ROOT", tmp_path)
+    |
+help: Organize imports
+    |
+196 | def test_candidate_needs_all_budgets_and_independent_formal_improvement(tmp_path, monkeypatch):
+    -     import adaptive_restoration as runner
+197 |     from types import SimpleNamespace
+198 |
+199 +     import adaptive_restoration as runner
+200 +
+201 |     monkeypatch.setattr(runner, "ROOT", tmp_path)
+    |
+
+Found 82 errors.
+[*] 2 fixable with `--fix`.

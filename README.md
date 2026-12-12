@@ -1,5 +1,11 @@
 # FP64 differentiable NLO BK
 
+自适应信赖域续跑从第 3 次已接受更新的 **更新后梯度** 开始。实验记录见
+[自适应恢复](ADAPTIVE_RESTORATION.md)、[径向限制对照](RADIAL_ABLATION.md)、
+[BK 响应](BK_RESPONSE_MECHANISM.md) 和 [长快度审计](LONG_RAPIDITY_VALIDATION.md)。
+正式链保持 566 个自由度，每步需要四组预算与种子全部通过。对照组始终独立。
+运行命令、大文件依赖及未通过项目见自适应恢复报告。
+
 五个径向量的统一对数坐标诊断见 [RADIAL_ATTRIBUTION.md](RADIAL_ATTRIBUTION.md)。
 `PYTHONPATH=src python scripts/analyze_radial_restoration.py` 仅使用已保存的 FP64
 梯度与受约束更新，在 CPU 上绘制初态、负梯度、实际变化、Δγ 和逐节点 GδN；

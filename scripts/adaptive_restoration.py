@@ -127,6 +127,25 @@ def kkt(q, info, r, k, path, expected, gamma_log_r=None):
     return out
 
 
+def linear_audit(model, geometry, p, info):
+    """Compare every physical inequality with its stricter local projection target."""
+    mask = model.active
+
+    def qp_families(z):
+        return tuple(geometry.families(base.amplitude_from_active(model, z), qp=True).values())
+
+    residues, changes = torch.autograd.functional.jvp(qp_families, model.logits[mask].detach(), p)
+    separation = {}
+    for name, v, d in zip(info["constraint_family_sizes"], residues, changes):
+        buffer = geometry.gamma_point_roundoff_inward if name == "gamma_nonincreasing" else 0.0
+        local = d - torch.where(v <= 0, -0.5 * v, -2 * v)
+        separation[name] = dict(
+            conservative_target_residual=float(local.max()),
+            formal_linear_residual=float((d + v - buffer).max()),
+        )
+    return separation
+
+
 class Run:
     def __init__(self):
         self.r, self.original, self.k, self.bk, self.cfg, self.obj, self.model = base.setup(H)
@@ -272,21 +291,7 @@ class Run:
         torch.cuda.synchronize()
         rec["qp_s"] = time.perf_counter() - start
 
-        def qp_families(z):
-            return tuple(geometry.families(base.amplitude_from_active(model, z), qp=True).values())
-
-        residues, changes = torch.autograd.functional.jvp(
-            qp_families, model.logits[mask].detach(), p
-        )
-        separation = {}
-        for name, v, d in zip(info["constraint_family_sizes"], residues, changes):
-            buffer = geometry.gamma_point_roundoff_inward if name == "gamma_nonincreasing" else 0.0
-            local = d - torch.where(v <= 0, -0.5 * v, -2 * v)
-            separation[name] = dict(
-                conservative_target_residual=float(local.max()),
-                formal_linear_residual=float((d + v - buffer).max()),
-            )
-        rec["all_rows_linear"] = separation
+        rec["all_rows_linear"] = linear_audit(model, geometry, p, info)
         rec["peak_bytes"] = torch.cuda.max_memory_allocated()
         z = self.z.clone()
         z[mask] += p

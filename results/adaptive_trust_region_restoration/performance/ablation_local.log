@@ -1,0 +1,50 @@
+{'t': 1797055902.8595939, 'event': 'restored', 'source': 'results/constrained_gradient_optimization/update_02', 'loss': 0.026448553203654177, 'gn': 415.6826880421216, 'gz': 2.8750594103656684}
+QP separation 0 0 {'Y0_positive': 1.608912225897338, 'Y0_strict_decrease': 161.91325123457244, 'initial_N_nondecreasing': 0.0, 'gamma_lower': -4.980069713459695e-13, 'gamma_cap': -0.055599601388527556, 'gamma_nonincreasing': 0.06447609519834493, 'small_r_gamma': -0.18325049045786146}
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 691, in projected_direction
+    candidate, info = project_qp(raw.cpu().numpy(), A, b, radius)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 483, in project_qp
+    raise RuntimeError(
+RuntimeError: Infeasible trust region: individual constraint lower bound exceeds radius
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/radial_ablation.py", line 128, in <module>
+    design=contrast(run)
+           ^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/radial_ablation.py", line 82, in contrast
+    else:path,trial=solve(run,model,OUT/name/f'qp_{j:02d}',radius)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/radial_ablation.py", line 27, in solve
+    first=run.proposal(path,radius,model)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/adaptive_restoration.py", line 159, in proposal
+    p,info=base.projected_direction(model,self.c,self.gz,radius,pre)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 693, in projected_direction
+    atomic_json(
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/direct_initial_state_optimization.py", line 24, in atomic_json
+    tmp.write_text(json.dumps(data,indent=2,allow_nan=False)+'\n');tmp.replace(path)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type int64 is not JSON serializable

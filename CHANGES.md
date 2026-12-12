@@ -1,5 +1,14 @@
 # 修改文件清单
 
+## 2026-12-12 自适应信赖域与径向响应（experimental）
+
+- `scripts/adaptive_restoration.py` 从历史更新后梯度续跑，保留扫描、KKT、拒绝及四组独立复核。
+- `scripts/constrained_initial_state_optimization.py` 增加可选乘子记录、额外审计点和并行正式积分入口，并修正冲突记录的 NumPy 整数序列化。默认投影目标和正式阈值保持原值。
+- `scripts/radial_ablation.py`、`scripts/restoration_attribution.py` 处理限制组重解与逐步径向分析。
+- `scripts/restoration_factors.py`、`scripts/restoration_response.py`、`scripts/restoration_long.py` 分析真实源项、谱响应、稀疏 VJP 及前向长快度延伸。
+- `scripts/verify_adaptive_restoration.py` 独立核对采样点、梯度与接受链并导出逐 epoch 的 importance grid。
+- `scripts/report_adaptive_restoration.py`、`tests/test_adaptive_restoration.py` 和四份独立报告，记录在 `results/adaptive_trust_region_restoration/`。
+
 ## 2026-12-12：径向贡献诊断
 
 - 新增 `scripts/analyze_radial_restoration.py`：原始至最终、各步的五联图，共享 log r
