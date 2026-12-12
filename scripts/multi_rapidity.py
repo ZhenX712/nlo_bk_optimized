@@ -103,6 +103,7 @@ def audit(s, y, obj):
 
 
 class Experiment(ad.Run):
+    log_event = staticmethod(event)
     maxy = 3.0
 
     def __init__(self):
@@ -168,7 +169,7 @@ class Experiment(ad.Run):
         result = d / "audit.json"
         if result.exists():
             return read(result)
-        details = self.evaluate(path, mc, seed, event=event)
+        details = self.evaluate(path, mc, seed, event=self.log_event)
         state = pt(d / "state.pt")
         y = state["y"].cuda()
         assert len(y) == 16 and abs(float(y[-1]) - 3) < 1e-12
@@ -203,7 +204,7 @@ class Experiment(ad.Run):
         assert torch.equal(flow.N.detach().cpu(), state["NrY"])
         assert torch.equal(s.detach().cpu(), state["spectrum"])
         self.graph = (path, n, flow, s)
-        event("replay_for_vjp", path=rel(path), **timing)
+        self.log_event("replay_for_vjp", path=rel(path), **timing)
         return n, flow, s
 
     def vjp(self, path, n, f, s, name, value, index=None):
@@ -244,7 +245,7 @@ class Experiment(ad.Run):
             peak_bytes=torch.cuda.max_memory_allocated(),
         )
         (dest / (name + ".tmp.npz")).replace(target)
-        event(
+        self.log_event(
             "vjp",
             path=rel(path),
             name_of_loss=name,

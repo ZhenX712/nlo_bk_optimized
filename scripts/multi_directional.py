@@ -25,9 +25,9 @@ from multi_rapidity import (
 OUT = M / "analysis" / "directions"
 
 
-def evaluate(run, prev, curr, idx, eps=0.02):
+def evaluate(run, prev, curr, idx, eps=0.02, *, out=OUT, event=event):
     """Two perturbed replays give all per-Y directional estimates with fixed RK and Sobol data."""
-    d = OUT / f"step_{idx:02d}"
+    d = out / f"step_{idx:02d}"
     d.mkdir(parents=True, exist_ok=True)
     if (d / "audit.json").exists():
         return read(d / "audit.json")

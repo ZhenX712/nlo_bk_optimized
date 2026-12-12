@@ -46,14 +46,26 @@ def grouped_conflicts(path, out, positions):
     is_gamma = labels == GAMMA
     r = np.zeros(len(gi))
     r[is_gamma] = positions[(q["indices"] - offsets[gi])[is_gamma]]
-    early = np.asarray([name.startswith(("evolved_early", "evolved_edge_")) for name in labels])
+    early = np.asarray(
+        [
+            name.startswith(("evolved_early", "evolved_edge_", "evolved_low_", "evolved_flank_"))
+            for name in labels
+        ]
+    )
     g = z["gradient_logits"][z["mask"]]
+    if "scale" in z:
+        g = g * z["scale"][z["mask"]]
     masks = {
         "gamma_lt_1": is_gamma & (r < 1),
         "gamma_1_4": is_gamma & (r >= 1) & (r <= 4),
         "gamma_gt_4": is_gamma & (r > 4),
         "low_Y": early,
     }
+    if "scale" in z or any(s.startswith(("evolved_low_", "evolved_flank_")) for s in sizes):
+        masks.update(
+            gamma_002_0025=is_gamma & (r >= 0.020) & (r <= 0.025),
+            gamma_1_151=is_gamma & (r >= 1) & (r <= 1.51),
+        )
     result = {}
     for name, remove in masks.items():
         try:
@@ -78,8 +90,8 @@ def grouped_conflicts(path, out, positions):
     return result
 
 
-def positions(index, path):
-    out = M / "gamma" / f"step_{index:02d}"
+def positions(index, path, *, root=M):
+    out = root / "gamma" / f"step_{index:02d}"
     out.mkdir(parents=True, exist_ok=True)
     with np.load(path / "candidate.npz") as archive:
         z = dict(archive)
@@ -124,8 +136,9 @@ def positions(index, path):
                 step=index,
                 **a,
                 **{k: v[i] for k, v in arrays.items() if k != "r"},
-                raw_linear_excess=q["A"][j] @ z["raw"] - q["b"][j],
-                projected_linear_excess=q["A"][j] @ z["projected"] - q["b"][j],
+                raw_linear_excess=q["A"][j] @ z.get("raw_metric", z["raw"]) - q["b"][j],
+                projected_linear_excess=q["A"][j] @ z.get("projected_metric", z["projected"])
+                - q["b"][j],
             )
         )
     if rows:
@@ -151,7 +164,7 @@ def positions(index, path):
                 max_r=max((a["r"] for a in group), default=None),
             )
         )
-    best = max(rows, key=lambda a: a["dual_scaled"])
+    best = max(rows, key=lambda a: a["dual_scaled"], default={"r": None, "dual_scaled": 0.0})
     result = dict(
         step=index,
         active=len(rows),

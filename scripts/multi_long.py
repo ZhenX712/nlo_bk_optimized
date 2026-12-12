@@ -54,7 +54,7 @@ def restore_source():
     return ARCHIVE
 
 
-def long_case(source, label, seed):
+def long_case(source, label, seed, *, destination=LONG, event=event):
     torch.set_default_dtype(torch.float64)
     torch.set_num_threads(4)
     d = saved(source, 500000, seed)
@@ -65,13 +65,13 @@ def long_case(source, label, seed):
     assert bk.C2 == 0.77971565338098747 and bk.MCINTPOINTS == 500000
     run = SimpleNamespace(bk=bk, r=r.cuda(), rn=r.numpy(), kn=k, cfg=cfg)
     start = time.perf_counter()
-    folder = LONG / label
+    folder = destination / label
     if not (folder / "audit.json").exists():
         extend(
             run,
             source,
             label,
-            out=LONG,
+            out=destination,
             seed=seed,
             event=event,
             checkpoint=OLD if source == BASE else source,

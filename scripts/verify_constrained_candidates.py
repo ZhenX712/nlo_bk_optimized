@@ -21,7 +21,7 @@ from constrained_initial_state_optimization import (
 from scipy.interpolate import PPoly, make_interp_spline
 
 
-def gamma_extrema_audit(r, n):
+def gamma_extrema_audit(r, n, *, failed_log_r=None):
     spline = make_interp_spline(np.log(r.cpu().numpy()), np.log(n.cpu().numpy()), k=5)
     lo, hi = np.log(1e-5), np.log(1e3)
     roots = PPoly.from_spline(spline).derivative(3).roots(extrapolate=False)
@@ -35,6 +35,8 @@ def gamma_extrema_audit(r, n):
     )
     prime = 0.5 * spline(points, 2)
     index = prime.argmax()
+    if failed_log_r is not None:
+        failed_log_r.extend(points[prime > 1e-12].tolist())
     return dict(
         maximum_gamma_prime=float(prime[index]),
         r_at_max=float(np.exp(points[index])),

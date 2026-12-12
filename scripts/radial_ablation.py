@@ -68,6 +68,8 @@ def family_removal(path):
     ]
     z = np.load(path / "candidate.npz")
     g = z["gradient_logits"][z["mask"]]
+    if "scale" in z:
+        g = g * z["scale"][z["mask"]]
     records = {}
     for name in ["none", *sizes, "all"]:
         rows = (labels != name) if name != "all" else np.zeros(len(labels), bool)

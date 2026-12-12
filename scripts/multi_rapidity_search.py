@@ -190,6 +190,15 @@ def changed_support(d1, d2, method, obj):
 
 
 class Search(Experiment):
+    result_root = M
+    extra_source = OLD
+
+    def probes(self, path):
+        return np.load(self.extra_source / "extra_log_r.npy")
+
+    def gradient_path(self, path):
+        return path
+
     def set_parent(self, path):
         self.parent = path
         z = np.load(path / "candidate.npz")
@@ -217,7 +226,7 @@ class Search(Experiment):
             tangents = {}
             mask = self.model.active
             for name, limit in reference.items():
-                g = torch.from_numpy(get(self.parent, name)["logits"]).cuda()
+                g = torch.from_numpy(get(self.gradient_path(self.parent), name)["logits"]).cuda()
                 tangents[name] = (g[mask] * scale[mask], limit)
         path.mkdir(parents=True, exist_ok=True)
         spec = dict(
@@ -237,11 +246,11 @@ class Search(Experiment):
             path,
             radius,
             model,
-            extra_log_r=np.load(OLD / "extra_log_r.npy"),
+            extra_log_r=self.probes(path),
             tangents=tangents,
             scale=None if metric == "A" else scale,
-            event=event,
-            gauss=partial(ad.initial_gauss, root=M),
+            event=self.log_event,
+            gauss=partial(ad.initial_gauss, root=self.result_root),
         )
         if "predicted" in p:
             z = np.load(path / "candidate.npz")
@@ -249,7 +258,7 @@ class Search(Experiment):
             delta = z["N_after"] - z["N_before"]
             assert np.array_equal(self.n.cpu(), z["N_before"])
             predicted = {}
-            for g in sorted((self.parent / "gradients").glob("*.npz")):
+            for g in sorted((self.gradient_path(self.parent) / "gradients").glob("*.npz")):
                 if ".tmp" in g.name:
                     continue
                 data = np.load(g)
@@ -317,7 +326,7 @@ class Search(Experiment):
                 atomic_json(output, v)
                 v["checks"][key] = self.compare(path, mc, seed)
                 c = v["checks"][key]
-                event(
+                self.log_event(
                     "check",
                     path=rel(path),
                     config=key,
