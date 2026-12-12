@@ -299,13 +299,15 @@ class InitialConstraints:
     certificate is restored at its original tolerance for the free samples.
     """
 
-    def __init__(self, r, n0, objective):
+    def __init__(self, r, n0, objective, *, extra_log_r=()):
         self.r, self.reference, self.obj = r, n0, objective
         self.config = objective.config
         x = np.log(r.cpu().numpy())
         identity = np.eye(len(x), dtype=np.float64)
         spline = make_interp_spline(x, identity, k=5, axis=0)
         points = np.linspace(np.log(1e-5), np.log(1e3), 12001)
+        if len(extra_log_r):
+            points = np.unique(np.r_[points, extra_log_r])
         second_spline = spline.derivative(2)
         count = len(second_spline.t) - second_spline.k - 1
         self.gamma_certificate = r.new_tensor(0.5 * second_spline.c[:count])
@@ -467,7 +469,7 @@ def amplitude_from_active(model, z):
     return torch.func.functional_call(model, {"logits": full})
 
 
-def project_qp(d, A, b, radius):
+def project_qp(d, A, b, radius, *, diagnostics=None):
     """Strictly convex full-566 QP, Goldfarb-Idnani active-set factorization."""
     import quadprog
 
@@ -505,6 +507,8 @@ def project_qp(d, A, b, radius):
                 active_rows=len(result[5]),
             )
         )
+        if diagnostics is not None:
+            diagnostics.append((multiplier, result[0], result[4], result[5]))
         return result[0]
 
     u = solve(0.0)
@@ -695,7 +699,7 @@ def projected_direction(model, constraints, gradient, radius, output, proposal_n
                     error=str(exc),
                     rows=[
                         dict(
-                            index=idx,
+                            index=int(idx),
                             family=names[int(np.searchsorted(offsets[1:], idx, side="right"))],
                             residual=float(values[idx]),
                             required_change=float(target[idx]),
@@ -831,7 +835,7 @@ def primary_improves(before, after):
     )
 
 
-def formal_initial_guard(r, n, k, config, baseline_n):
+def formal_initial_guard(r, n, k, config, baseline_n, *, gauss=None):
     """Independent original Gauss24/40 and original gamma definition, no BK."""
     from scipy.interpolate import make_interp_spline
 
@@ -839,7 +843,8 @@ def formal_initial_guard(r, n, k, config, baseline_n):
     reports = []
     fail = []
     start = time.perf_counter()
-    gauss = formal_module("quadrature").gauss_spectra
+    if gauss is None:
+        gauss = formal_module("quadrature").gauss_spectra
     for value in (baseline_n, n):
         logs = np.log(value.detach().cpu().numpy())
         profile = []
