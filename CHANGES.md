@@ -1,5 +1,18 @@
 # 修改文件清单
 
+## 2026-12-12：experimental constrained restoration
+
+- 新增 `scripts/constrained_initial_state_optimization.py`：原始归档输入、高 MC 预算
+  分项梯度、全 566 维 QP、逐点初态约束保护与 γ 非增恢复、真实动态候选验收和交叉验证。
+- 新增 `scripts/validate_constrained_directions.py`：真实物理初态的完整 RK stage
+  固定分支与动态 UV 分支方向导数诊断。
+- 新增 `scripts/report_constrained_optimization.py`、`tests/test_constrained_restoration.py`、
+  `CONSTRAINED_OPTIMIZATION.md` 及独立 `results/constrained_gradient_optimization/`。
+- 新增 `scripts/verify_constrained_candidates.py`：投影方向 FD、候选 replay 下降、
+  fresh repeat 时间/显存与完整轨迹一致性、五次样条 γ′ 全部分段极值检查。
+- `pyproject.toml` 增加可选 `restoration` QP 依赖；README 补充实验入口。
+- 本次未修改 `src/nlo_torch/`、`torch_nlo_clean/`、旧实验或 `acceptance_gate`。
+
 ## 2026-12-12：experimental 真实初态梯度优化
 
 - 新增 `scripts/direct_initial_state_optimization.py`：读取指定正式反演初态、全网格

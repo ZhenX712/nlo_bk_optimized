@@ -1,0 +1,567 @@
+E501 Line too long (113 > 100)
+   --> scripts/constrained_initial_state_optimization.py:249:101
+    |
+247 |         reference_interval=region,
+248 |         training_allowed_for_positivity=metrics["maximum"] > 0,
+249 |         scope="Real FP64 forward and component VJPs on archived exact original-initial sampling/accepted stages",
+    |                                                                                                     ^^^^^^^^^^^^^
+250 |     )
+251 |     for name, loss in components.items():
+    |
+
+E501 Line too long (171 > 100)
+   --> scripts/constrained_initial_state_optimization.py:414:101
+    |
+412 | …
+413 | …
+414 | …at the unchanged original 1e-12 threshold; finite-grid evaluation of the same derivative definition",
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+415 | …
+416 | …
+    |
+
+E501 Line too long (108 > 100)
+   --> scripts/constrained_initial_state_optimization.py:549:101
+    |
+547 |     if not bool(torch.isfinite(g).all()) or float(g.norm()) == 0:
+548 |         raise RuntimeError(
+549 |             "No finite nonzero negative-spectrum gradient; no restoration descent direction can be asserted"
+    |                                                                                                     ^^^^^^^^
+550 |         )
+551 |     raw = -min(radius, proposal_norm if proposal_norm is not None else radius) * g / g.norm()
+    |
+
+E501 Line too long (156 > 100)
+   --> scripts/constrained_initial_state_optimization.py:740:101
+    |
+738 | …"
+739 | …
+740 | …ties, with numerical inward buffer only in QP; final audit uses unchanged original thresholds"
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+741 | …
+742 | …
+    |
+
+E501 Line too long (161 > 100)
+   --> scripts/constrained_initial_state_optimization.py:744:101
+    |
+742 | …
+743 | …bool((baseline[name] > 0).any())],
+744 | …existing positive residuals inside by their own magnitude; final official thresholds unchanged",
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+745 | …
+746 | …
+    |
+
+E501 Line too long (182 > 100)
+   --> scripts/constrained_initial_state_optimization.py:942:101
+    |
+940 | …
+941 | …
+942 | …te/replay, then failed on duplicate experimental keyword before writing timing; no fabricated measurement",
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+943 | …
+944 | …
+    |
+
+E501 Line too long (119 > 100)
+   --> scripts/constrained_initial_state_optimization.py:969:101
+    |
+967 |         Filon_vs_Gauss40_max_abs=float((s - torch.from_numpy(b).to(s)).abs().max()),
+968 |         original_formal_scope=physical_audit(r, f.N, obj.k, torch.from_numpy(b).to(s), f.y, config),
+969 |         extended_scope="Strict decrease at every saved Y over all 8001 adjacent k intervals, including band junctions",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+970 |         **timing,
+971 |     )
+    |
+
+E501 Line too long (119 > 100)
+   --> scripts/constrained_initial_state_optimization.py:986:101
+    |
+984 |     if (Path(output) / "restoration.json").exists():
+985 |         raise FileExistsError(
+986 |             "Restoration history already exists; use a new --output directory. Existing records are never overwritten."
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^
+987 |         )
+988 |     output = Path(output)
+    |
+
+E501 Line too long (111 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1002:101
+     |
+1000 |         limitations=[],
+1001 |         uncompleted=[],
+1002 |         primary="Full-rapidity normalized negative-spectrum maximum squared plus Top-32 positive square means",
+     |                                                                                                     ^^^^^^^^^^^
+1003 |         formal_thresholds=dict(
+1004 |             positive_floor=config["constraints"]["positive_floor"],
+     |
+
+E501 Line too long (109 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1070:101
+     |
+1068 |             summary["status"] = "no_actual_negative_violation"
+1069 |             summary["uncompleted"].append(
+1070 |                 "Actual trajectory has no negative-spectrum violation; no positivity descent update asserted"
+     |                                                                                                     ^^^^^^^^^
+1071 |             )
+1072 |             break
+     |
+
+E501 Line too long (115 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1240:101
+     |
+1238 |                 if not entry["cross_validated"]:
+1239 |                     summary["uncompleted"].append(
+1240 |                         "Further updates not executed because the first required cross-validation condition failed"
+     |                                                                                                     ^^^^^^^^^^^^^^^
+1241 |                     )
+1242 |                     summary["status"] = "cross_validation_failed"
+     |
+
+E501 Line too long (145 > 100)
+    --> scripts/constrained_initial_state_optimization.py:1253:101
+     |
+1251 | …escent"
+1252 | …
+1253 | …ial guards and actual high-budget primary descent; requested later updates not executed"
+     |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1254 | …
+1255 | …
+     |
+
+E501 Line too long (115 > 100)
+   --> scripts/report_constrained_optimization.py:172:101
+    |
+170 |             cosine=cosine,
+171 |             cosine_N0_active=amp_cosine,
+172 |             coordinates="Both use the same 566 free entries; logits and amplitude metrics are reported separately",
+    |                                                                                                     ^^^^^^^^^^^^^^^
+173 |             zero_gradient_cosine="undefined; excluded from training",
+174 |         ),
+    |
+
+E501 Line too long (164 > 100)
+   --> scripts/report_constrained_optimization.py:539:89
+    |
+537 | …
+538 | …
+539 | … 状态 `{restoration['status']}`。以下局部下降与全物理验收分别报告，原 acceptance_gate 未修改。",
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+540 | …
+541 | … 态。固定 C²=0.77971565338098747，571 个径向点、8002 个正式动量点，Y=0…2（11 个输出切片）。精确 N=1 的四点与最小半径节点固定，共 566…
+    |
+
+E501 Line too long (223 > 100)
+   --> scripts/report_constrained_optimization.py:541:80
+    |
+539 | …']}`。以下局部下降与全物理验收分别报告，原 acceptance_gate 未修改。",
+540 | …
+541 | …98747，571 个径向点、8002 个正式动量点，Y=0…2（11 个输出切片）。精确 N=1 的四点与最小半径节点固定，共 566 个独立 FP64 logits。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+542 | …
+543 | …
+    |
+
+E501 Line too long (204 > 100)
+   --> scripts/report_constrained_optimization.py:552:101
+    |
+550 | …all_y")
+551 | …
+552 | …nimum']:.12g} | {a['metrics']['negative_points']} | {v['logits_norm']:.10g} | {v['cosine_to_high_budget_negative']} |"
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+553 | …
+554 | …
+    |
+
+E501 Line too long (348 > 100)
+   --> scripts/report_constrained_optimization.py:557:74
+    |
+555 | …
+556 | …
+557 | … 梯度方向相近，但这不等于全物理通过。各分量（全快度、Y=2、最坏负谱区间、Y=0 严格递减、演化后递减）梯度、预测下降和完整 cosine 见 `gradient_comparisons.csv`、`gradient_cosines.json`。Y=0 递减违规 Loss 与梯度为零；最近的已满足约束梯度另存，供保护投影。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+558 | …
+559 | …tage（17 个接受步的五个 stage）均记录。固定采样、importance grid 和接受步长时，两种步长的动态 UV mask、冻结 UV、冻结 UV+其他振幅分支检查全部通过：{all(x['passed'] for key in ('dynamic_masks_checks', 'frozen_masks_checks') for x in fd[key])}。",
+    |
+
+E501 Line too long (340 > 100)
+   --> scripts/report_constrained_optimization.py:559:84
+    |
+557 | …点梯度方向相近，但这不等于全物理通过。各分量（全快度、Y=2、最坏负谱区间、Y=0 严格递减、演化后递减）梯度、预测下降和完整 cosine 见 `gradient_comparisons.csv`、`gradient_cosines.json`。Y=0 递减违规 Loss 与梯度为零；最近的已满足约束梯度另存，供保护投影…
+558 | …
+559 | …stage（17 个接受步的五个 stage）均记录。固定采样、importance grid 和接受步长时，两种步长的动态 UV mask、冻结 UV、冻结 UV+其他振幅分支检查全部通过：{all(x['passed'] for key in ('dynamic_masks_checks', 'frozen_masks_checks') for x in fd[key])}。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+560 | …
+561 | …ceptance_gate 的失败。采样自适应、RK 接受/拒绝选择和 cut 分支切换不参与求导；候选使用重新运行 importance adaptation 与 adaptive RK2 的真实 forward 检验。",
+    |
+
+E501 Line too long (250 > 100)
+   --> scripts/report_constrained_optimization.py:561:71
+    |
+559 | …stage（17 个接受步的五个 stage）均记录。固定采样、importance grid 和接受步长时，两种步长的动态 UV mask、冻结 UV、冻结 UV+其他振幅分支检查全部通过：{all(x['passe…
+560 | …
+561 | …ceptance_gate 的失败。采样自适应、RK 接受/拒绝选择和 cut 分支切换不参与求导；候选使用重新运行 importance adaptation 与 adaptive RK2 的真实 forward 检验。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+562 | …
+563 | …
+    |
+
+E501 Line too long (297 > 100)
+   --> scripts/report_constrained_optimization.py:565:71
+    |
+563 | …
+564 | …
+565 | … ，包含五个动量分区的交界。原正式单调性仅覆盖 Y=0；原正式正性重点范围为 Y=0 全 k、Y=2/4 的 1<k<10，以及 Y=8/10 的 k≥20。本实验另外报告 Y≤2 的所有输出快度、全 k 的正性及严格递减，不将其冒充原正式范围。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+566 | …
+567 | …g']['violations']} 个数值违规，最大 γ′={initial['gamma_nonincreasing_original_structural_audit']['maximum_dgamma_dlogr']:.12g}，原阈值 1e-12 保持。γ cap=.98、γ≥−1e-12、small-r γ(0.001)≥.5、固定边界均独立检…
+    |
+
+E501 Line too long (487 > 100)
+   --> scripts/report_constrained_optimization.py:567:84
+    |
+565 | … ，包含五个动量分区的交界。原正式单调性仅覆盖 Y=0；原正式正性重点范围为 Y=0 全 k、Y=2/4 的 1<k<10，以及 Y=8/10 的 k≥20。本实验另外报告 Y≤2 的所有输出快度、全 k 的正性及严格递减，不将其冒充原正式范围。",
+566 | …
+567 | …g']['violations']} 个数值违规，最大 γ′={initial['gamma_nonincreasing_original_structural_audit']['maximum_dgamma_dlogr']:.12g}，原阈值 1e-12 保持。γ cap=.98、γ≥−1e-12、small-r γ(0.001)≥.5、固定边界均独立检查。γ 定义为同一五次 log-N 样条的 0.5 dlogN/dlogr，12001 点（原验证范围 1e-5…1e3），并用独立 SciPy 五次样条复核。原网络的连续结构证书不能直接继承给自由网格；此处为同定义的有限网格审计。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+568 | …
+569 | … ，带 L2 trust region。只对工作集初态约束计算 VJP，全约束 JVP 分离遗漏行；初态约束不触发 BK backward。已满足的每个不等式均保护，初始违规族要求最大违规与 focused penalty 均改善。QP 内部取数值向内缓冲，最后用未放宽的正式阈值审计，不裁剪梯度或掩盖 NaN。",
+    |
+
+E501 Line too long (347 > 100)
+   --> scripts/report_constrained_optimization.py:569:79
+    |
+567 | …g']['violations']} 个数值违规，最大 γ′={initial['gamma_nonincreasing_original_structural_audit']['maximum_dgamma_dlogr']:.12g}，原阈值 1e-12 保持。γ cap=.98、γ≥−1e-12、small-r γ(0.001)≥.5、固定边界均独立检查。γ 定义为同一五次 log-N 样条的 0.5 dlogN/dlogr，1…
+568 | …
+569 | … ，带 L2 trust region。只对工作集初态约束计算 VJP，全约束 JVP 分离遗漏行；初态约束不触发 BK backward。已满足的每个不等式均保护，初始违规族要求最大违规与 focused penalty 均改善。QP 内部取数值向内缓冲，最后用未放宽的正式阈值审计，不裁剪梯度或掩盖 NaN。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+570 | …
+571 | …'gamma_prime_max']:.12g}，违规 {gamma_independent['Original']['gamma_prime_violations']} 点。中心化恒等基与原生求解在这些近零二阶导数上有 FP64 求和差异；最终候选同时通过两种实现的原阈值审计，未将差异用作放宽。",
+    |
+
+E501 Line too long (306 > 100)
+   --> scripts/report_constrained_optimization.py:571:82
+    |
+569 | … ，带 L2 trust region。只对工作集初态约束计算 VJP，全约束 JVP 分离遗漏行；初态约束不触发 BK backward。已满足的每个不等式均保护，初始违规族要求最大违规与 focused penalty 均改善。QP 内部取数值向内缓冲，最后用未放宽的…
+570 | …
+571 | …'gamma_prime_max']:.12g}，违规 {gamma_independent['Original']['gamma_prime_violations']} 点。中心化恒等基与原生求解在这些近零二阶导数上有 FP64 求和差异；最终候选同时通过两种实现的原阈值审计，未将差异用作放宽。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+572 | …
+573 | …
+    |
+
+E501 Line too long (112 > 100)
+   --> scripts/report_constrained_optimization.py:575:72
+    |
+573 |             "## 实际更新",
+574 |             "",
+575 |             "| 更新 | Loss 前→后 | 预测/实际下降 | 负谱点 前→后 | 最小谱值 | 初态全部约束通过 | 交叉验证通过 |",
+    |                                                                                                     ^^^^^^^^^^^^
+576 |             "| ---: | --- | --- | --- | ---: | --- | --- |",
+577 |         ]
+    |
+
+E501 Line too long (254 > 100)
+   --> scripts/report_constrained_optimization.py:581:101
+    |
+579 | …
+580 | …
+581 | …g} / {u['actual']:.8g} | {u['negative_before']} → {u['negative_after']} | {u['minimum']:.10g} | {u['initial_all_constraints_pass']} | {u['cross_validated']} |"
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+582 | …
+583 | …
+    |
+
+E501 Line too long (182 > 100)
+   --> scripts/report_constrained_optimization.py:589:92
+    |
+587 | …
+588 | …
+589 | …crease']:.12g}，replay 下降 {item['replay_decrease']:.12g}，fresh 动态下降 {item['fresh_decrease']:.12g}。"
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+590 | …
+591 | …
+    |
+
+E501 Line too long (217 > 100)
+   --> scripts/report_constrained_optimization.py:593:90
+    |
+591 | …
+592 | …
+593 | … 查 {item['projected_direction_FD']['passed']}；fresh repeat 逐点一致 {item['fresh_repeat']['trajectory_bitwise_equal']}。"
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+594 | …
+595 | …
+    |
+
+E501 Line too long (266 > 100)
+   --> scripts/report_constrained_optimization.py:600:86
+    |
+598 | …
+599 | …
+600 | …trict_decrease']['violations']} 处；QP 投影后为 {q['projected']['families']['Y0_strict_decrease']['violations']} 处。原始方向未经 BK 候选接受；该对照只执行便宜初态审计。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+601 | …
+602 | …
+    |
+
+E501 Line too long (307 > 100)
+   --> scripts/report_constrained_optimization.py:606:72
+    |
+604 | …
+605 | …
+606 | …BK。接受要求 focused 目标、最大归一化违规与最小谱值均真实改善，积分违规不增、负谱点数不增；点数未减少只标记部分改善。全快度递减违规、floor 计数与各快度负谱量保存在 `per_rapidity.csv`，所有拒绝与 QP 冲突保留。",
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+607 | …
+608 | …  |",
+    |
+
+E501 Line too long (102 > 100)
+   --> scripts/report_constrained_optimization.py:608:80
+    |
+606 | …         "候选先通过便宜的 Y=0 Filon/γ 审计，再用独立正式 Gauss24/40 复核，通过后才执行高预算 BK。接受要求 focused 目标、最大归一化…
+607 | …         "",
+608 | …         "| 更新 | MC / seed | Loss 前→后 | 负谱点 前→后 | 真实 forward 改善 | 独立正式积分改善 |",
+    |                                                                                                   ^^
+609 | …         "| ---: | --- | --- | --- | --- | --- |",
+610 | …     ]
+    |
+
+E501 Line too long (206 > 100)
+   --> scripts/report_constrained_optimization.py:614:101
+    |
+612 | …
+613 | …
+614 | …fter']:.9g} | {c['negative_before']} → {c['negative_after']} | {c['true_forward_improves']} | {c['formal_improves']} |"
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+615 | …
+616 | …
+    |
+
+E501 Line too long (177 > 100)
+   --> scripts/report_constrained_optimization.py:621:78
+    |
+619 | …
+620 | …
+621 | …d、修改 UV cut、核、边界、积分数值定义。没有正式神经网络训练、Emulator 调用、HERA 拟合或 C² 联合优化。",
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+622 | … 次样条恒等基；与独立 SciPy 导数、尾部梯度局部性测试一致。错误几何未产生接受更新，源码及失败日志保存在 failed_geometry_v0/。",
+623 | … 败源码/进度分别保留在 failed_slsqp_v1/、failed_osqp_v1/。这些数值失败没有被宣称为原物理约束不可行；Goldfarb–Idnani 解仍须逐条非线…
+    |
+
+E501 Line too long (200 > 100)
+   --> scripts/report_constrained_optimization.py:622:61
+    |
+620 | …
+621 | …cut、核、边界、积分数值定义。没有正式神经网络训练、Emulator 调用、HERA 拟合或 C² 联合优化。",
+622 | … 基；与独立 SciPy 导数、尾部梯度局部性测试一致。错误几何未产生接受更新，源码及失败日志保存在 failed_geometry_v0/。",
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+623 | … 分别保留在 failed_slsqp_v1/、failed_osqp_v1/。这些数值失败没有被宣称为原物理约束不可行；Goldfarb–Idnani 解仍须逐条非线性审计。",
+624 | …s24/40 用于复核 Filon 定义；积分误差差异保存在每条 record.json。",
+    |
+
+E501 Line too long (213 > 100)
+   --> scripts/report_constrained_optimization.py:623:69
+    |
+621 | … 边界、积分数值定义。没有正式神经网络训练、Emulator 调用、HERA 拟合或 C² 联合优化。",
+622 | … 立 SciPy 导数、尾部梯度局部性测试一致。错误几何未产生接受更新，源码及失败日志保存在 failed_geometry_v0/。",
+623 | … 在 failed_slsqp_v1/、failed_osqp_v1/。这些数值失败没有被宣称为原物理约束不可行；Goldfarb–Idnani 解仍须逐条非线性审计。",
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+624 | …用于复核 Filon 定义；积分误差差异保存在每条 record.json。",
+625 | … ，均不宣称完整物理成功。",
+    |
+
+E501 Line too long (150 > 100)
+   --> scripts/report_constrained_optimization.py:624:69
+    |
+622 | … 部中心化的原五次样条恒等基；与独立 SciPy 导数、尾部梯度局部性测试一致。错误几何未产生接受更新，源码及失败日志保存在 failed_geometry…
+623 | … 的工作集解，失败源码/进度分别保留在 failed_slsqp_v1/、failed_osqp_v1/。这些数值失败没有被宣称为原物理约束不可行；Goldfarb–Idnani …
+624 | … 续域证明。独立正式 Gauss24/40 用于复核 Filon 定义；积分误差差异保存在每条 record.json。",
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+625 | … 未全部消失、严格递减未全部满足时，均不宣称完整物理成功。",
+626 | … 误；真实轨迹和 replay 已保存，修复后重放使用该轨迹恢复正式积分审计。原异常与运行记录保留；首次丢失的时间/显存通过独立 fresh repeat…
+    |
+
+E501 Line too long (119 > 100)
+   --> scripts/report_constrained_optimization.py:625:66
+    |
+623 | …     "- SLSQP 与 OSQP 对近相关 γ 约束未能给出足够可靠的工作集解，失败源码/进度分别保留在 failed_slsqp_v1/、failed_osqp_v1/。这些数…
+624 | …     "- 全网格验收是有限 r/k/输出 Y 网格上的结果，非连续域证明。独立正式 Gauss24/40 用于复核 Filon 定义；积分误差差异保存在每条 reco…
+625 | …     "- 高预算优化仍限 Ymax=2；没有扩展到 Y=4/10。负谱未全部消失、严格递减未全部满足时，均不宣称完整物理成功。",
+    |                                                                                                ^^^^^^^^^^^^^^^^^^
+626 | …     "- 首次候选保存报告时发生重复 experimental 字段错误；真实轨迹和 replay 已保存，修复后重放使用该轨迹恢复正式积分审计。原异常与…
+627 | …     "- `performance.csv` 与各 analysis.json 保存实测运行时间、峰值显存和积分一致性。部分运行与独立方向诊断/回归测试并行，时间包含…
+    |
+
+E501 Line too long (220 > 100)
+   --> scripts/report_constrained_optimization.py:626:70
+    |
+624 | … 核 Filon 定义；积分误差差异保存在每条 record.json。",
+625 | … 不宣称完整物理成功。",
+626 | … 重放使用该轨迹恢复正式积分审计。原异常与运行记录保留；首次丢失的时间/显存通过独立 fresh repeat 实测补齐，不用估计值填充。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+627 | … 运行与独立方向诊断/回归测试并行，时间包含资源竞争，不能解释为隔离环境性能基准。",
+628 | …
+    |
+
+E501 Line too long (177 > 100)
+   --> scripts/report_constrained_optimization.py:627:75
+    |
+625 | … 格递减未全部满足时，均不宣称完整物理成功。",
+626 | …  replay 已保存，修复后重放使用该轨迹恢复正式积分审计。原异常与运行记录保留；首次丢失的时间/显存通过独立 fresh repeat 实测补齐，不…
+627 | … 显存和积分一致性。部分运行与独立方向诊断/回归测试并行，时间包含资源竞争，不能解释为隔离环境性能基准。",
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+628 | …
+629 | …
+    |
+
+E501 Line too long (176 > 100)
+   --> scripts/report_constrained_optimization.py:639:80
+    |
+637 | …
+638 | …
+639 | … 口；完整重跑请给所有命令添加相同的新 `--output` 目录，程序拒绝覆盖已有 restoration 历史。依次运行：',
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+640 | …
+641 | …
+    |
+
+E501 Line too long (110 > 100)
+   --> scripts/report_constrained_optimization.py:642:101
+    |
+640 |             "",
+641 |             "```bash",
+642 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 100000",
+    |                                                                                                     ^^^^^^^^^^
+643 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 2048",
+644 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 500000",
+    |
+
+E501 Line too long (108 > 100)
+   --> scripts/report_constrained_optimization.py:643:101
+    |
+641 |             "```bash",
+642 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 100000",
+643 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 2048",
+    |                                                                                                     ^^^^^^^^
+644 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 500000",
+645 |             "PYTHONPATH=src python scripts/validate_constrained_directions.py",
+    |
+
+E501 Line too long (110 > 100)
+   --> scripts/report_constrained_optimization.py:644:101
+    |
+642 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 100000",
+643 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 2048",
+644 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 500000",
+    |                                                                                                     ^^^^^^^^^^
+645 |             "PYTHONPATH=src python scripts/validate_constrained_directions.py",
+646 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --optimize --updates 3",
+    |
+
+E501 Line too long (109 > 100)
+   --> scripts/report_constrained_optimization.py:646:101
+    |
+644 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --analyze-budget 500000",
+645 |             "PYTHONPATH=src python scripts/validate_constrained_directions.py",
+646 |             "PYTHONPATH=src python scripts/constrained_initial_state_optimization.py --optimize --updates 3",
+    |                                                                                                     ^^^^^^^^^
+647 |             "PYTHONPATH=src python scripts/verify_constrained_candidates.py",
+648 |             "PYTHONPATH=src python scripts/report_constrained_optimization.py",
+    |
+
+E501 Line too long (403 > 100)
+   --> scripts/report_constrained_optimization.py:651:90
+    |
+649 | …
+650 | …
+651 | …CSV、完整梯度、N0、NrY、谱、replay、接受步长、QP 冲突、时间与显存均保存。较大的 .pt 文件按原 gitignore 留在本地；CSV/JSON/NPZ/日志/图表随分支保存，portable NPZ 包含完整梯度和状态。旧实验缓存与正式 Filon plan 存在时只读复用；新机器没有二进制缓存时会从已归档 CSV 建立真实基准轨迹和 Filon plan，不调用原网络。",
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^…^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+652 | …
+653 | …
+    |
+
+E501 Line too long (129 > 100)
+   --> scripts/report_constrained_optimization.py:669:101
+    |
+667 |             updates=updates,
+668 |             cross_validation=cross_rows,
+669 |             physical_acceptance="No full positivity/strict-decrease pass claimed; inspect per-rapidity and formal scope metrics",
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+670 |             uncompleted=restoration.get("uncompleted", []),
+671 |         ),
+    |
+
+E501 Line too long (216 > 100)
+  --> scripts/validate_constrained_directions.py:49:101
+   |
+47 | …
+48 | …
+49 | …on UV masks remain dynamic in the production comparison; fresh adaptive descent is checked separately during optimization.",
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+50 | …
+51 | …
+   |
+
+F841 Local variable `error` is assigned to but never used
+  --> scripts/validate_constrained_directions.py:68:13
+   |
+66 |             start = time.perf_counter()
+67 |             values = []
+68 |             error = None
+   |             ^^^^^
+69 |             try:
+70 |                 for sign in (1, -1):
+   |
+help: Remove assignment to unused variable `error`
+   |
+67 |             values = []
+   -             error = None
+68 |             try:
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+E501 Line too long (105 > 100)
+   --> scripts/validate_constrained_directions.py:100:101
+    |
+ 98 |                     error=str(exc),
+ 99 |                     seconds=time.perf_counter() - start,
+100 |                     scope="No clipping or log-domain repair applied; this fixed-branch FD is unresolved",
+    |                                                                                                     ^^^^^
+101 |                 )
+102 |             target = (
+    |
+
+E501 Line too long (168 > 100)
+  --> scripts/verify_constrained_candidates.py:58:101
+   |
+56 | …
+57 | …
+58 | …replay and FD; fresh repeat runs full adaptive/importance adaptation; unchanged production UV cuts",
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+59 | …
+60 | …
+   |
+
+E742 Ambiguous class name: `O`
+  --> tests/test_constrained_restoration.py:40:11
+   |
+39 | def test_all_k_junction_intervals_are_checked():
+40 |     class O:
+   |           ^
+41 |         pass
+   |
+
+E742 Ambiguous class name: `O`
+  --> tests/test_constrained_restoration.py:69:11
+   |
+67 |     r, n = (torch.tensor(v, dtype=torch.float64) for v in values.T[:2])
+68 |
+69 |     class O:
+   |           ^
+70 |         pass
+   |
+
+Found 59 errors (8 fixed, 51 remaining).
+1 unsafe fix available with `--fix --unsafe-fixes`.

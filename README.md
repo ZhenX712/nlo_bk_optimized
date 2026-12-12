@@ -1,5 +1,13 @@
 # FP64 differentiable NLO BK
 
+高预算约束恢复实验见 [CONSTRAINED_OPTIMIZATION.md](CONSTRAINED_OPTIMIZATION.md)。
+`scripts/constrained_initial_state_optimization.py` 从同一原始正式初态起步，以 100000 点
+真实负谱梯度构造 566 维 active-set QP，保护初态谱约束并恢复原阈值下的 γ 非增。
+候选先经过初态验收，再运行真实 adaptive BK 与 500000 点、独立 seed 交叉验证。
+安装 `.[restoration,plots]`；运行记录独立保存于 `results/constrained_gradient_optimization/`。
+方向导数诊断和图表入口分别为 `scripts/validate_constrained_directions.py`、
+`scripts/report_constrained_optimization.py`。该路径为 experimental，不改变历史验收门槛。
+
 独立的完整初态优化实验见 [OPTIMIZATION_VALIDATION.md](OPTIMIZATION_VALIDATION.md)。
 `scripts/direct_initial_state_optimization.py` 使用正式反演的 571 节点真实初态、
 固定 C2、真实自适应 BK 和可微 Filon；先验证实际下降，再做高积分预算和独立 seed

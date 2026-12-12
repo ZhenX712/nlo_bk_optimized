@@ -1,0 +1,18 @@
+QP separation 0 0 {'Y0_positive': -0.42487951336935964, 'Y0_strict_decrease': 0.041071612773386376, 'initial_N_nondecreasing': 3.647917931319066e-43, 'gamma_lower': -4.980069713459695e-13, 'gamma_cap': -0.056748790795189734, 'gamma_nonincreasing': 4.085478469611985e-05, 'small_r_gamma': -0.18325048909981131}
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 370, in <module>
+    elif args.probe:probe_projection(Path(args.output),args.radius,args.proposal_norm)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 353, in probe_projection
+    p,info=projected_direction(model,constraints,gradient,radius,folder/f'radius_{radius:g}',proposal_norm=proposal_norm)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 328, in projected_direction
+    try: candidate,info=project_qp(raw.cpu().numpy(),A,b,radius)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 242, in project_qp
+    u=solve(0.)
+      ^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 239, in solve
+    if sol.x is None or sol.info.status_val in (3,4,5,6):raise RuntimeError('QP infeasible: '+sol.info.status)
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: QP infeasible: primal infeasible inaccurate
