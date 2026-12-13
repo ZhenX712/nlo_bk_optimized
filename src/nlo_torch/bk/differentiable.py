@@ -139,11 +139,21 @@ def _adaptive_trial(N,h,rhs):
     return full,doubled
 
 
+def _is_zero_adjoint(seed):
+    """Exact zero only: nonfinite and subnormal cotangents must not be skipped.
+
+    Kept separate so diagnostics can disable this optimization on the very same
+    retained forward graph and measure the original complete reverse sweep.
+    """
+    return seed is None or not bool(torch.count_nonzero(seed))
+
+
 class _RK2Checkpoint(torch.autograd.Function):
     """Exact discrete step adjoint, recomputing accepted stages only.
 
     The error-estimation-only RK branch is not retained or recomputed in reverse.
-    Every accepted stage is recomputed with the saved, immutable geometry.
+    Nonzero-adjoint stages are recomputed with saved, immutable geometry. Exact
+    zero output cotangents return zeros without evaluating any RK stage.
     """
     @staticmethod
     def forward(ctx,N,logc,r,prepared,config,h,nr,na,method,host_c2,accepted):
@@ -160,6 +170,13 @@ class _RK2Checkpoint(torch.autograd.Function):
     @once_differentiable
     def backward(ctx,seed):
         N,logc,r,prepared=ctx.saved_tensors
+        # Autograd has already summed the future-state adjoint AND every direct
+        # loss contribution at this output. Never infer support from rapidity,
+        # loss values, or a tolerance: J^T @ 0 is exactly zero for this step.
+        if _is_zero_adjoint(seed):
+            state_grad = torch.zeros_like(N) if ctx.needs_input_grad[0] else None
+            coupling_grad = torch.zeros_like(logc) if ctx.needs_input_grad[1] else None
+            return (state_grad, coupling_grad) + (None,) * 9
         with torch.enable_grad():
             state=N.detach().requires_grad_(True)
             coupling=logc.detach().requires_grad_(ctx.needs_input_grad[1])
@@ -195,7 +212,8 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
     exact Sobol points, importance edges, prepared geometry and accepted steps.
     Adaptive mode uses the original production RK2 step-doubling acceptance rule;
     accepted trajectories differentiate both half-steps. Checkpointing recomputes
-    stages, never truncates rapidity gradients, and never retrains a sampling grid.
+    stages with nonzero cotangents, never truncates rapidity gradients, and never
+    retrains a sampling grid. Strictly zero cotangents skip stage evaluation only.
     """
     _validate(r,N0,config,log_c2)
     if not r.is_cuda:

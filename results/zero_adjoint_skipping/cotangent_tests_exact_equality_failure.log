@@ -1,0 +1,184 @@
+..FFFF.F                                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_actual_checkpoint_support_and_network_gradients[ys0] ___________
+
+trajectory = (DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.37...requires_grad=True), Parameter containing:
+tensor([0.3517], device='cuda:0', dtype=torch.float64, requires_grad=True)))
+ys = (2.0,)
+
+    @pytest.mark.parametrize("ys", [(2.0,), (6.0,), (10.0,), (2.0, 6.0, 10.0), (), "cancel_y6"])
+    def test_actual_checkpoint_support_and_network_gradients(trajectory, ys):
+        flow, variables = trajectory
+        weight = torch.linspace(0.1, 1.0, len(flow.r), dtype=flow.r.dtype, device=flow.r.device)
+        seed = torch.zeros_like(flow.N)
+        actual_ys = (2.0,) if ys == "cancel_y6" else ys
+        for i in rapidity_indices(flow.y, actual_ys).tolist():
+            seed[i] = weight
+        loss = (flow.N * seed).sum()
+        if ys == "cancel_y6":
+            i = int(rapidity_indices(flow.y, (6.0,))[0])
+            # Distinct graph edges cancel at Y=6; direct Y=2 seed must still survive.
+            loss = loss + (flow.N[i] * weight).sum() - (flow.N[i] * weight).sum()
+        with reverse_counts(False) as full:
+            reference = torch.autograd.grad(loss, variables, retain_graph=True)
+        with reverse_counts(True) as fast:
+            actual = torch.autograd.grad(loss, variables, retain_graph=True)
+        for a, b in zip(reference, actual, strict=True):
+            assert a.dtype == torch.float64 and a.shape == b.shape
+            assert torch.isfinite(a).all() and torch.isfinite(b).all()
+>           torch.testing.assert_close(a, b, rtol=0, atol=0)
+E           AssertionError: Tensor-likes are not equal!
+E           
+E           Mismatched elements: 17 / 17 (100.0%)
+E           Greatest absolute difference: 1.0302869668521453e-13 at index (9,)
+E           Greatest relative difference: 8.44527305316457e-12 at index (15,)
+
+tests/test_zero_adjoint.py:76: AssertionError
+__________ test_actual_checkpoint_support_and_network_gradients[ys1] ___________
+
+trajectory = (DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.37...requires_grad=True), Parameter containing:
+tensor([0.3517], device='cuda:0', dtype=torch.float64, requires_grad=True)))
+ys = (6.0,)
+
+    @pytest.mark.parametrize("ys", [(2.0,), (6.0,), (10.0,), (2.0, 6.0, 10.0), (), "cancel_y6"])
+    def test_actual_checkpoint_support_and_network_gradients(trajectory, ys):
+        flow, variables = trajectory
+        weight = torch.linspace(0.1, 1.0, len(flow.r), dtype=flow.r.dtype, device=flow.r.device)
+        seed = torch.zeros_like(flow.N)
+        actual_ys = (2.0,) if ys == "cancel_y6" else ys
+        for i in rapidity_indices(flow.y, actual_ys).tolist():
+            seed[i] = weight
+        loss = (flow.N * seed).sum()
+        if ys == "cancel_y6":
+            i = int(rapidity_indices(flow.y, (6.0,))[0])
+            # Distinct graph edges cancel at Y=6; direct Y=2 seed must still survive.
+            loss = loss + (flow.N[i] * weight).sum() - (flow.N[i] * weight).sum()
+        with reverse_counts(False) as full:
+            reference = torch.autograd.grad(loss, variables, retain_graph=True)
+        with reverse_counts(True) as fast:
+            actual = torch.autograd.grad(loss, variables, retain_graph=True)
+        for a, b in zip(reference, actual, strict=True):
+            assert a.dtype == torch.float64 and a.shape == b.shape
+            assert torch.isfinite(a).all() and torch.isfinite(b).all()
+>           torch.testing.assert_close(a, b, rtol=0, atol=0)
+E           AssertionError: Tensor-likes are not equal!
+E           
+E           Mismatched elements: 17 / 17 (100.0%)
+E           Greatest absolute difference: 2.1316282072803006e-13 at index (1,)
+E           Greatest relative difference: 3.8332311462252025e-11 at index (13,)
+
+tests/test_zero_adjoint.py:76: AssertionError
+__________ test_actual_checkpoint_support_and_network_gradients[ys2] ___________
+
+trajectory = (DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.37...requires_grad=True), Parameter containing:
+tensor([0.3517], device='cuda:0', dtype=torch.float64, requires_grad=True)))
+ys = (10.0,)
+
+    @pytest.mark.parametrize("ys", [(2.0,), (6.0,), (10.0,), (2.0, 6.0, 10.0), (), "cancel_y6"])
+    def test_actual_checkpoint_support_and_network_gradients(trajectory, ys):
+        flow, variables = trajectory
+        weight = torch.linspace(0.1, 1.0, len(flow.r), dtype=flow.r.dtype, device=flow.r.device)
+        seed = torch.zeros_like(flow.N)
+        actual_ys = (2.0,) if ys == "cancel_y6" else ys
+        for i in rapidity_indices(flow.y, actual_ys).tolist():
+            seed[i] = weight
+        loss = (flow.N * seed).sum()
+        if ys == "cancel_y6":
+            i = int(rapidity_indices(flow.y, (6.0,))[0])
+            # Distinct graph edges cancel at Y=6; direct Y=2 seed must still survive.
+            loss = loss + (flow.N[i] * weight).sum() - (flow.N[i] * weight).sum()
+        with reverse_counts(False) as full:
+            reference = torch.autograd.grad(loss, variables, retain_graph=True)
+        with reverse_counts(True) as fast:
+            actual = torch.autograd.grad(loss, variables, retain_graph=True)
+        for a, b in zip(reference, actual, strict=True):
+            assert a.dtype == torch.float64 and a.shape == b.shape
+            assert torch.isfinite(a).all() and torch.isfinite(b).all()
+>           torch.testing.assert_close(a, b, rtol=0, atol=0)
+E           AssertionError: Tensor-likes are not equal!
+E           
+E           Mismatched elements: 17 / 17 (100.0%)
+E           Greatest absolute difference: 2.842170943040401e-14 at index (1,)
+E           Greatest relative difference: 1.927834813430122e-11 at index (10,)
+
+tests/test_zero_adjoint.py:76: AssertionError
+__________ test_actual_checkpoint_support_and_network_gradients[ys3] ___________
+
+trajectory = (DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.37...requires_grad=True), Parameter containing:
+tensor([0.3517], device='cuda:0', dtype=torch.float64, requires_grad=True)))
+ys = (2.0, 6.0, 10.0)
+
+    @pytest.mark.parametrize("ys", [(2.0,), (6.0,), (10.0,), (2.0, 6.0, 10.0), (), "cancel_y6"])
+    def test_actual_checkpoint_support_and_network_gradients(trajectory, ys):
+        flow, variables = trajectory
+        weight = torch.linspace(0.1, 1.0, len(flow.r), dtype=flow.r.dtype, device=flow.r.device)
+        seed = torch.zeros_like(flow.N)
+        actual_ys = (2.0,) if ys == "cancel_y6" else ys
+        for i in rapidity_indices(flow.y, actual_ys).tolist():
+            seed[i] = weight
+        loss = (flow.N * seed).sum()
+        if ys == "cancel_y6":
+            i = int(rapidity_indices(flow.y, (6.0,))[0])
+            # Distinct graph edges cancel at Y=6; direct Y=2 seed must still survive.
+            loss = loss + (flow.N[i] * weight).sum() - (flow.N[i] * weight).sum()
+        with reverse_counts(False) as full:
+            reference = torch.autograd.grad(loss, variables, retain_graph=True)
+        with reverse_counts(True) as fast:
+            actual = torch.autograd.grad(loss, variables, retain_graph=True)
+        for a, b in zip(reference, actual, strict=True):
+            assert a.dtype == torch.float64 and a.shape == b.shape
+            assert torch.isfinite(a).all() and torch.isfinite(b).all()
+>           torch.testing.assert_close(a, b, rtol=0, atol=0)
+E           AssertionError: Tensor-likes are not equal!
+E           
+E           Mismatched elements: 17 / 17 (100.0%)
+E           Greatest absolute difference: 2.7000623958883807e-13 at index (1,)
+E           Greatest relative difference: 2.009187438106893e-11 at index (15,)
+
+tests/test_zero_adjoint.py:76: AssertionError
+_______ test_actual_checkpoint_support_and_network_gradients[cancel_y6] ________
+
+trajectory = (DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.37...requires_grad=True), Parameter containing:
+tensor([0.3517], device='cuda:0', dtype=torch.float64, requires_grad=True)))
+ys = 'cancel_y6'
+
+    @pytest.mark.parametrize("ys", [(2.0,), (6.0,), (10.0,), (2.0, 6.0, 10.0), (), "cancel_y6"])
+    def test_actual_checkpoint_support_and_network_gradients(trajectory, ys):
+        flow, variables = trajectory
+        weight = torch.linspace(0.1, 1.0, len(flow.r), dtype=flow.r.dtype, device=flow.r.device)
+        seed = torch.zeros_like(flow.N)
+        actual_ys = (2.0,) if ys == "cancel_y6" else ys
+        for i in rapidity_indices(flow.y, actual_ys).tolist():
+            seed[i] = weight
+        loss = (flow.N * seed).sum()
+        if ys == "cancel_y6":
+            i = int(rapidity_indices(flow.y, (6.0,))[0])
+            # Distinct graph edges cancel at Y=6; direct Y=2 seed must still survive.
+            loss = loss + (flow.N[i] * weight).sum() - (flow.N[i] * weight).sum()
+        with reverse_counts(False) as full:
+            reference = torch.autograd.grad(loss, variables, retain_graph=True)
+        with reverse_counts(True) as fast:
+            actual = torch.autograd.grad(loss, variables, retain_graph=True)
+        for a, b in zip(reference, actual, strict=True):
+            assert a.dtype == torch.float64 and a.shape == b.shape
+            assert torch.isfinite(a).all() and torch.isfinite(b).all()
+>           torch.testing.assert_close(a, b, rtol=0, atol=0)
+E           AssertionError: Tensor-likes are not equal!
+E           
+E           Mismatched elements: 17 / 17 (100.0%)
+E           Greatest absolute difference: 7.327471962526033e-14 at index (9,)
+E           Greatest relative difference: 1.794280155312084e-11 at index (15,)
+
+tests/test_zero_adjoint.py:76: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_zero_adjoint.py::test_actual_checkpoint_support_and_network_gradients[ys0]
+FAILED tests/test_zero_adjoint.py::test_actual_checkpoint_support_and_network_gradients[ys1]
+FAILED tests/test_zero_adjoint.py::test_actual_checkpoint_support_and_network_gradients[ys2]
+FAILED tests/test_zero_adjoint.py::test_actual_checkpoint_support_and_network_gradients[ys3]
+FAILED tests/test_zero_adjoint.py::test_actual_checkpoint_support_and_network_gradients[cancel_y6]
+5 failed, 3 passed in 18.66s
