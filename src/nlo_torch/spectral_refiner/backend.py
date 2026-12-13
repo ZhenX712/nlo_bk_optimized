@@ -104,8 +104,8 @@ class PlanObjective:
 
 def objective(api):
     root = Path(api.config.output)
-    root.mkdir(parents=True, exist_ok=True)
     if api.plan is None:
+        root.mkdir(parents=True, exist_ok=True)
         base = legacy("constrained_initial_state_optimization")
         direct = legacy("direct_initial_state_optimization")
         # Use the original plan only if grids match exactly.

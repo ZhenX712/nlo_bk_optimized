@@ -148,7 +148,9 @@ class SpectralRefiner:
         if not bool(torch.isfinite(n).all() & ((n >= 0) & (n <= 1)).all()):
             raise ValueError("N0 must lie in [0,1] without silent clipping")
 
-    def evaluate(self, N0, *, replay=None, seed=None, samples=None):
+    def evaluate(
+        self, N0, *, replay=None, seed=None, samples=None, target_rapidities=None, profile=False
+    ):
         """Direct differentiable NN output -> BK -> Filon. No amplitude detachment."""
         from dataclasses import replace
 
@@ -160,7 +162,15 @@ class SpectralRefiner:
         c = self.config
         mc, default_seed = c.configurations[0]
         bk = replace(c.bk, MCINTPOINTS=mc if samples is None else samples)
+        import time
+
+        def sync():
+            if profile and self.r.is_cuda:
+                torch.cuda.synchronize(self.r.device)
+
         with fp64_sampling_scope():
+            sync()
+            started = time.perf_counter()
             flow = solve_bk_differentiable(
                 self.r,
                 N0,
@@ -170,8 +180,20 @@ class SpectralRefiner:
                 method="adaptive",
                 replay=replay,
             )
+            sync()
+            bk_done = time.perf_counter()
+            states = flow.N
+            if target_rapidities is not None:
+                indices = rapidity_indices(flow.y, target_rapidities)
+                states = states.index_select(0, indices)
             obj = objective(self)
-            return flow, obj.spectra(flow.N)
+            spectrum = obj.spectra(states)
+            sync()
+            if profile:
+                self.last_evaluation_timing = dict(
+                    bk_forward_s=bk_done - started, filon_s=time.perf_counter() - bk_done
+                )
+            return flow, spectrum
 
     def refine(self, N0, *, resume=None):
         self._validate(N0)
@@ -196,3 +218,14 @@ class SpectralRefiner:
             (archive / f"{time.time_ns()}.json").write_text(record)
             (root / "failure.json").write_text(record)
             raise
+
+
+def rapidity_indices(y, targets):
+    """Locate existing output slices; never change the adaptive/output schedule."""
+    desired = y.new_tensor(tuple(targets))
+    distances = (desired[:, None] - y[None, :]).abs()
+    error, indices = distances.min(1)
+    tolerance = 64 * torch.finfo(y.dtype).eps * desired.abs().clamp_min(1)
+    if bool((error > tolerance).any()):
+        raise ValueError("A target rapidity is absent from the original output grid")
+    return indices

@@ -202,6 +202,12 @@ GitHub 保留源码、测试、文档及 JSON/CSV/log 验收记录和诊断图�
 不随 Git 上传。可按上述命令重新生成；构建 wheel 使用 `python -m pip wheel . --no-deps`，
 CUDA 扩展仍在首次调用时针对本机编译。
 
+新增实验性训练接口 `nlo_torch.spectral_refiner.DifferentiableBKSpectralLoss`：
+一次真实 adaptive BK 演化至 Y=10，仅转换 Y=2、4、6、8、10 五个谱，
+合并正性与严格递减 focused Loss 后执行一次 backward。
+调用示例、三步实测和性能见 [LIGHTWEIGHT_BK_SPECTRAL_LOSS.md](LIGHTWEIGHT_BK_SPECTRAL_LOSS.md)。
+这不改变原 `acceptance_gate` 的状态。
+
 ## Filon 与 NLO DIS Tensor 接口
 
 ```python
