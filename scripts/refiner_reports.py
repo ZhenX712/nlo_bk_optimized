@@ -98,7 +98,7 @@ def render():
     if entries:
         text += "[径向五联图](results/spectral_refiner/analysis/figures/spectral_refiner_strict_update_03_try_01.png) · [谱形残差局部对照](results/spectral_refiner/analysis/figures/strict_residuals.png) · [完整谱对照](results/spectral_refiner/analysis/figures/spectral_refiner_strict_spectra.png)\n\n"
     text += "[全部提议](results/spectral_refiner/analysis/trials.csv) · [逐谱指标](results/spectral_refiner/analysis/spectra.csv) · [运行命令](results/spectral_refiner/REPRODUCE.md) · [梯度验收](GRADIENT_ACCEPTANCE_STATUS.md)\n"
-    text += "\n当前结论：真实正性及指定正谱切片的递减违规可以沿受约束方向继续下降，尚未完全修复。没有经离散证据确认并实际消除的斜率振荡案例。真实网络输出尚无接受更新，HERA质量保持与不同网络间修正能力尚未验证。历史动态UV严格梯度仍失败，暂不具备正式端到端网络训练的验收条件。\n"
+    text += "\n当前结论：真实正性及指定正谱切片的递减违规可以沿受约束方向继续下降，尚未完全修复；本轮没有完成真实平段的独立修复例。没有经离散证据确认并实际消除的斜率振荡案例。真实网络输出尚无接受更新，HERA质量保持与不同网络间修正能力尚未验证。历史动态UV严格梯度仍失败，暂不具备正式端到端网络训练的验收条件。\n"
     publish("SPECTRAL_REFINER.md", text)
     smooth = maybe(Q / "smoothness/validation.json")
     text = "# 局部谱平滑性目标验证（experimental）\n\n"
@@ -199,7 +199,7 @@ def render():
         for f in fresh:
             a = read(f)
             text += f"|{a['samples']}|{a['maxy']}|{a['analytic']:.8g}|{a['fd_fresh']:.8g}|{a['actual_negative_gradient_improvement']:.8g}|{a['original_tolerance_pass']}|{a.get('step_sequences_changed', '未记录')}|{a.get('importance_changed', '未记录')}|\n"
-        text += "\n该表使用真实可行负梯度方向，独立于历史六方向门槛。它不将采样适应或接受步长变化归入解析VJP。修正器Top-K及正部活跃集合的全面切换验收仍未完成。\n\n"
+        text += "\n该表使用以[N0(1−N0)]²缩放并按振幅界归一化的负梯度方向，独立于历史六方向门槛；这里只保证扰动满足振幅范围，不声称历史测试初态或方向通过正式初态约束。它不将采样适应或接受步长变化归入解析VJP。修正器Top-K及正部活跃集合的全面切换验收仍未完成。\n\n"
     matched = sorted((Q / "gradient_acceptance/matched_dynamic").glob("mc*_y*.json"))
     if matched:
         text += "|MC|Y|同方向固定采样/步长 FD|同方向 fresh FD|适应与步长选择的合并差|\n|---:|---:|---:|---:|---:|\n"
