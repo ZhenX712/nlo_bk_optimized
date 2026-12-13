@@ -1,5 +1,13 @@
 # 修改文件清单
 
+## 数值条件与可行余量恢复（experimental）
+
+- `scripts/numerical_archive.py` 封存第 36 步并核验 SHA256。`numerical_inputs.py`、`numerical_run.py` 读取实验初态与实际更新后梯度，复核 399 点独立分支。
+- `scripts/adjacent_spectrum.py` 增加直接相邻差及 VJP。全网格与局部精度核验由 `numerical_screen.py`、`numerical_accumulate.py/.cpp`、`numerical_mp.py`、`numerical_extra.py`、`numerical_precision_report.py`、`numerical_vjp.py` 完成。新增 `tests/test_adjacent_spectrum.py` 及 pyproject.toml 的 precision 可选依赖。
+- `scripts/numerical_calibration.py`、`numerical_search.py`、`numerical_local.py`、`numerical_control.py`、`numerical_control_mp.py` 负责经验余量、多精度否决、真实续跑与匹配半径诊断。
+- `scripts/numerical_long.py`、`numerical_analysis.py`、`numerical_limits.py`、`numerical_figures.py`、`numerical_inventory.py`、`verify_numerical_margin.py` 负责双 seed 长演化、结果汇总、工作集敏感性、作图与核验。原 `physical_search.py` 和 `verify_physical_amplitude.py` 仅调整实验输出目录及日志的选择，默认行为不变。
+- [实验总报告](NUMERICAL_CONDITIONING.md) 链接四份专题报告和 [独立结果目录](results/numerical_margin_restoration)。生产源码、原正式阈值、历史结果目录与梯度验收 gate 均未更改。
+
 ## 物理振幅度量对照与第 23–36 步续跑（experimental）
 
 - 入口与数据恢复由 `scripts/physical_amplitude.py`、`physical_search.py`、`physical_edges.py`、`physical_protocols.py` 完成。复用原 Jacobian、QP、信赖域、正式审计与真实 BK。

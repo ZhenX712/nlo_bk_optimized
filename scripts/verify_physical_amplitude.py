@@ -32,7 +32,7 @@ from verify_constrained_candidates import gamma_extrema_audit
 from verify_multi_rapidity import cpu_objective
 
 
-def check_step(entry, previous, p, original, obj):
+def check_step(entry, previous, p, original, obj, *, root=P):
     a = pt(p / "accepted.pt")
     val = read(p / "validation.json")
     prop = read(p / "proposal.json")
@@ -152,7 +152,7 @@ def check_step(entry, previous, p, original, obj):
         C2=a["C2"],
         next_radius=a["next_radius"],
         metric=trust["metric"],
-        sampling_index=rel(P / "analysis/sampling.json"),
+        sampling_index=rel(root / "analysis/sampling.json"),
         checkpoint=digest(p / "accepted.pt"),
         sha256={rel(f): digest(f) for f in files},
     )

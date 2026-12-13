@@ -285,8 +285,8 @@ class Branch(Trial):
             ),
         )
         atomic_json(path / "acceptance.json", entry)
-        atomic_json(P / "branches" / branch / "accepted" / f"step_{idx:02d}.json", entry)
-        log("accepted", **entry)
+        atomic_json(self.result_root / "branches" / branch / "accepted" / f"step_{idx:02d}.json", entry)
+        self.log_event("accepted", **entry)
         return entry
 
     def advance(self, branch, idx, parent, nominal):

@@ -1,5 +1,12 @@
 # FP64 differentiable NLO BK
 
+[高动量精度与可行余量恢复](NUMERICAL_CONDITIONING.md) 从第 36 步继续至第 41 步。
+五步均通过四组动态复核，主预算联合目标下降 27.46%，负谱点 409 → 352。
+完整多精度只用于局部诊断，原正式积分、γ′ 限制和历史梯度 gate 保持不变。
+详见[多精度参考](HIGH_K_PRECISION_VALIDATION.md)、[安全余量](FEASIBILITY_MARGIN_RESTORATION.md)、
+[中快度结果](CONTINUED_POSITIVITY_RESTORATION.md)、[长快度复核](LONG_RAPIDITY_VALIDATION.md)及
+[复现与续算](results/numerical_margin_restoration/REPRODUCE.md)。
+
 [物理振幅度量实验](PHYSICAL_AMPLITUDE_RESTORATION.md) 从第 23 步实际状态比较了三组 A/B 控制。
 选取自适应 B 继续至第 36 步，主预算联合目标下降 79.17%，负谱点 778 → 409。
 Y=2 恢复正性，Y=2.2–2.8 仍有负谱，原生产动态梯度验收状态不变。
