@@ -1,0 +1,237 @@
+{
+  "HERA_allowance": 0.0,
+  "HERA_fitted": true,
+  "N0": "91866417812ad091aec6c79c739d2673ac45bc316ec2e5378df995bc80145ba1",
+  "bk": {
+    "ACTIVE_NF": true,
+    "C2": 0.5987107598643884,
+    "CUDA_FUSION": true,
+    "DE_SOLVER_ABSERR": 1e-06,
+    "DE_SOLVER_RELERR": 0.0001,
+    "DE_SOLVER_STEP": 0.2,
+    "DNDY": false,
+    "EULER_METHOD": false,
+    "FIXED_AS": 0.2,
+    "FORCE_POSITIVE_N": true,
+    "INTACCURACY": 0.001,
+    "INTMETHOD_NLO": "SHARED_SOBOL",
+    "K1_FIXED": true,
+    "K1_FIXED_REFINE": false,
+    "KINEMATICAL_CONSTRAINT": false,
+    "KSUB": 0.65,
+    "LambdaQCD": 0.241,
+    "MAXR": 1000.0,
+    "MCINTACCURACY": 0.2,
+    "MCINTPOINTS": 100000,
+    "MINR": 1e-06,
+    "NC": 3.0,
+    "NF": 4,
+    "Order": "NLO_RESUM_DLOG_SLOG",
+    "RC_LO": "BALITSKY_LO",
+    "RC_NLO": "SMALLEST_NLO",
+    "RESUM_RC": "RESUM_RC_SMALLEST",
+    "RINTPOINTS": 85,
+    "RPOINTS": 570,
+    "SHARED_ALL_PLACEMENTS": false,
+    "SHARED_TRAIN_POINTS": 8192,
+    "SHARED_TRAIN_ROUNDS": 3,
+    "SHARED_TRAIN_STRIDE": 8,
+    "SHARED_TWO_CENTRES": true,
+    "SHARED_WINDOW": [
+      -14.0,
+      14.0
+    ],
+    "SYMMETRIZE_Z_Z2_INTEGRATION": true,
+    "THETAINTPOINTS": 85
+  },
+  "k": "d477754e132214cbd6134ecb5db84bc13538d3dc027b6cee0c2e6f732a619ff5",
+  "maxy": 3.4,
+  "objective": "auto",
+  "physics": {
+    "constraints": {
+      "NC_chi2_limit": 2.0,
+      "charm_chi2_limit": 3.0,
+      "monotonicity_margin": 0.0001,
+      "monotonicity_mode": "strict_decrease",
+      "monotonicity_y": [
+        0
+      ],
+      "positive_floor": 1e-12,
+      "rho_growth": 1.7,
+      "rho_initial": 10.0,
+      "rho_max": 100000000.0,
+      "rho_stall_ratio": 0.6,
+      "tail_min": 20.0,
+      "window": [
+        1.0,
+        10.0
+      ]
+    },
+    "data": {
+      "bk_directory": "data/bk",
+      "covariance": "data/errors.npz",
+      "dis_directory": "data/dis",
+      "xB_max": 0.004
+    },
+    "device": "cuda",
+    "direct_bk_y2": {
+      "accept_ratio": 0.05,
+      "chi2_ceiling": 3.0,
+      "enabled": false,
+      "inner_iterations": 24,
+      "max_backtracks": 3,
+      "projection_inward_bias": 0.0001,
+      "projection_topk": 8,
+      "require_feasible_handoff": true,
+      "restoration_data_weight": 1.0,
+      "seed_trajectory": null,
+      "trust_initial": 0.03,
+      "trust_max": 0.1,
+      "trust_min": 1e-06
+    },
+    "dtype": "float64",
+    "evaluation": {
+      "include_plots": true,
+      "radial_points": 12001,
+      "spectrum_points": 8001,
+      "training_validation_points": 513
+    },
+    "fourier": {
+      "edge_refresh_every": 250,
+      "k_max": 100.0,
+      "k_min": 0.01,
+      "moment_order": 32,
+      "phase1_panels": 1024,
+      "phase1_points": 1281,
+      "phase1_r_range": [
+        1e-05,
+        100.0
+      ],
+      "points": 8001,
+      "subdivisions": 4,
+      "taper": [
+        600.0,
+        850.0
+      ]
+    },
+    "model": {
+      "architecture": "positive_adaptive_gamma_v1",
+      "gamma_cap": 0.98,
+      "initial_N_at_one": 0.02,
+      "initial_activation_beta": 2.0,
+      "initial_gamma_uv": 0.9,
+      "initial_tail_slope": 8.0,
+      "input_width": 16,
+      "integration_lower": -24.0,
+      "integration_order": 16,
+      "integration_step": 0.125,
+      "integration_upper": 32.0,
+      "output_width": 16,
+      "residual_blocks": 7,
+      "width": 32
+    },
+    "models": {
+      "bk": {
+        "10": "models/bk_y10.pt",
+        "2": "models/bk_y2.pt",
+        "4": "models/bk_y4.pt",
+        "8": "models/bk_y8.pt"
+      },
+      "dis": "models/dis_emulator.pt"
+    },
+    "phase_handoff_checkpoint": "last.pt",
+    "phases": [
+      {
+        "dual_every": 100,
+        "gradient_clip": 1.0,
+        "learning_rate": 0.001,
+        "name": "phase1",
+        "optimizer": "SOAP",
+        "precondition_frequency": 10,
+        "spectral_constraints": false,
+        "steps": 2000,
+        "warmup_steps": 1000
+      },
+      {
+        "blocks": 65,
+        "dual_every_blocks": 5,
+        "early_stop_min_blocks": 10,
+        "history_size": 50,
+        "learning_rate": 0.5,
+        "max_iter": 24,
+        "name": "phase2",
+        "optimizer": "LBFGS",
+        "spectral_constraints": true,
+        "stagnation_patience": 5
+      },
+      {
+        "blocks": 150,
+        "dual_every_blocks": 5,
+        "early_stop_min_blocks": 10,
+        "history_size": 50,
+        "learning_rate": 0.03,
+        "max_iter": 24,
+        "name": "phase3",
+        "optimizer": "LBFGS",
+        "spectral_constraints": true,
+        "stagnation_patience": 10
+      }
+    ],
+    "physics": {
+      "boundary_r": 50.0,
+      "boundary_weight": 5.0,
+      "gamma_max": 0.98,
+      "small_r_gamma_min": 0.5,
+      "small_r_max": 0.001,
+      "small_r_weight": 1.0
+    },
+    "scalars": {
+      "initial_C2": 1.0,
+      "initial_sigma0": 100.0,
+      "sigma0_range": [
+        80.0,
+        120.0
+      ]
+    },
+    "seed": 22,
+    "smoke_test": false,
+    "spectral_optimization": {
+      "dual_requires_convergence": true,
+      "enabled": true,
+      "interior_margin": 0.0001,
+      "primal_gradient_tolerance": 0.0001,
+      "projection_topk": 8,
+      "restoration_data_weight": 1.0,
+      "restoration_physics_weight": 1.0,
+      "topk": 32
+    },
+    "spectral_smoothing": {
+      "chi2_ceiling": 3.0,
+      "enabled": true,
+      "initial_data_loss_fraction": 0.05,
+      "points": 501,
+      "reference_checkpoint": "results/flexible_gamma_seed_22/phase3/last.pt",
+      "reference_checkpoint_sha256": "b895413455732dae10f5736266b2ae291f1136520cc66a475ebad901b65eb37b",
+      "reference_roughness": 466.3792540056116,
+      "target_roughness": 116.5948135014029,
+      "weight": 0.00022901548538917113
+    },
+    "surrogate_validity": {
+      "feature_support_padding_sigma": 1.0,
+      "max_abs_standardized_input": 32.0,
+      "optimization_buffer_sigma": 0.02
+    },
+    "torch_threads": 1
+  },
+  "protect_through": 1.4,
+  "r": "8162c9666f18b667ef08edd236c36fe319fc38b8824d87b4d1ced9d81c0a4886",
+  "rapidities": [
+    1.2,
+    1.4,
+    3.2,
+    3.4
+  ],
+  "smooth_certificate": null,
+  "strict_certificate": null,
+  "version": 1
+}

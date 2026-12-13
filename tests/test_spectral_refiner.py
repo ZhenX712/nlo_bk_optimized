@@ -147,7 +147,24 @@ def test_public_tensor_path_reaches_every_network_parameter(tmp_path):
         updates=0,
     )
     api = SpectralRefiner(r, k, cfg, plan=plan)
+    from nlo_torch.spectral_refiner.api import fp64_sampling_scope
+
+    previous = torch.get_default_dtype()
     f, s = api.evaluate(n, samples=32)
+    assert torch.get_default_dtype() == previous
+    assert f.replay.method == "adaptive"
+    from nlo_torch.bk.differentiable import solve_bk_differentiable
+
+    with fp64_sampling_scope(), torch.no_grad():
+        reference = solve_bk_differentiable(
+            r, n.detach(), replace(cfg.bk, MCINTPOINTS=32), cfg.maxy, 7, method="adaptive"
+        )
+    torch.testing.assert_close(f.N.detach(), reference.N, rtol=0, atol=1e-12)
+    with fp64_sampling_scope():
+        points = torch.quasirandom.SobolEngine(6, scramble=True, seed=7).draw(
+            32, dtype=torch.float64
+        )
+    assert torch.equal(next(iter(f.replay.epochs.values())).points.cpu(), points)
     loss = (s[-1] * torch.linspace(0.1, 1.0, len(k), device=device, dtype=r.dtype)).sum()
     loss.backward()
     for p in model.parameters():
@@ -176,3 +193,76 @@ def test_mp_clipping_roots_preserve_exact_saturation():
         assert len(actual) == 5
         assert max(abs(a - b) for a, b in zip(actual, expected)) < g.mpfr("1e-32")
         assert shape(g.mpfr(".2"), [g.mpfr(1), *([g.mpfr(0)] * 5)]) == 0
+
+
+def test_cached_forward_cannot_be_reused_for_changed_input(tmp_path):
+    from nlo_torch.spectral_refiner.backend import bind_experiment
+
+    r = torch.logspace(-6, 3, 31, dtype=torch.float64)
+    k = torch.logspace(-2, 2, 11, dtype=r.dtype)
+    n = torch.sigmoid(r.log())
+    cfg = RefinerConfig(tmp_path, {}, BKConfig(), updates=0)
+    api = SpectralRefiner(r, k, cfg)
+    bind_experiment(api, n, tmp_path)
+    bind_experiment(api, n.clone(), tmp_path)
+    before = (tmp_path / "input_binding.json").read_bytes()
+    changed = n.clone()
+    changed[10] += 1e-9
+    with pytest.raises(ValueError, match="bound"):
+        bind_experiment(api, changed, tmp_path)
+    with pytest.raises(ValueError, match="bound"):
+        bind_experiment(
+            SpectralRefiner(r, k, replace(cfg, bk=replace(cfg.bk, C2=0.9))), n, tmp_path
+        )
+    assert (tmp_path / "input_binding.json").read_bytes() == before
+
+
+def test_resume_does_not_promote_numerically_excluded_intervals(tmp_path):
+    from nlo_torch.spectral_refiner.backend import restored_support
+
+    raw = np.array([[False, True, True]])
+    approved = np.array([[False, True, False]])
+    np.savez(
+        tmp_path / "classification.npz",
+        strict_restore=raw,
+        strict_approved=approved,
+        positivity_restore=np.zeros((1, 4), dtype=bool),
+    )
+    with np.load(tmp_path / "classification.npz") as saved:
+        selected, _ = restored_support(saved, reviewed=True)
+        assert np.array_equal(selected, approved)
+    with pytest.raises(ValueError, match="reviewed support"):
+        restored_support(dict(strict_restore=raw, positivity_restore=raw), reviewed=True)
+
+
+def test_formal_gamma_cap_cannot_be_relaxed_by_input_config(tmp_path):
+    import copy
+
+    from physical_amplitude import H, pt, read
+
+    source = H / "physical_input.pt"
+    if not source.exists():
+        pytest.skip("Requires archived formal grid")
+    data = pt(source)
+    physics = copy.deepcopy(read(H / "input_provenance.json")["formal_config"])
+    physics["physics"]["gamma_max"] = 1.0
+    cfg = RefinerConfig(tmp_path, physics, BKConfig(), updates=0)
+    with pytest.raises(ValueError, match="unchanged formal physics"):
+        SpectralRefiner(data["r"], data["k"], cfg).refine(data["N0"])
+    assert not (tmp_path / "start").exists()
+    assert len(list((tmp_path / "failures").glob("*.json"))) == 1
+
+
+def test_new_solver_wrappers_cannot_use_implicit_rk_protocol():
+    import ast
+
+    root = Path(__file__).resolve().parents[1]
+    files = [root / "src/nlo_torch/spectral_refiner/api.py", *root.glob("scripts/refiner_*.py")]
+    for file in files:
+        for node in ast.walk(ast.parse(file.read_text())):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "solve_bk_differentiable"
+            ):
+                assert {"method", "replay"} & {k.arg for k in node.keywords}, (file, node.lineno)

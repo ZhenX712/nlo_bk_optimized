@@ -6,7 +6,8 @@ import json
 import os
 import sys
 import time
-from dataclasses import replace
+from dataclasses import asdict, replace
+from enum import Enum
 from pathlib import Path
 
 import numpy as np
@@ -55,11 +56,29 @@ class DirectHERA:
             n.detach().cpu().numpy().tobytes()
             + self.r.cpu().numpy().tobytes()
             + np.asarray([self.bk.C2, sigma0], dtype=np.float64).tobytes()
+            + json.dumps(
+                dict(
+                    method="adaptive",
+                    seed=7,
+                    maxy=10.0,
+                    bk={
+                        k: v.name if isinstance(v, Enum) else v
+                        for k, v in asdict(replace(self.bk, MCINTPOINTS=500000)).items()
+                    },
+                ),
+                sort_keys=True,
+            ).encode()
         )
         key = hashlib.sha256(identity).hexdigest()
         out = self.output / key
         out.mkdir(exist_ok=True)
         target = out / "result.json"
+        from physical_amplitude import pt
+
+        if (out / "replay.pt").exists():
+            assert pt(out / "replay.pt").method == "adaptive", (
+                "HERA cache uses a different RK protocol"
+            )
         if target.exists():
             return read(target)["total_chi2"]
         start = time.monotonic()
@@ -67,13 +86,18 @@ class DirectHERA:
         if not table.exists():
             with torch.no_grad():
                 flow = solve_bk_differentiable(
-                    self.r, n, replace(self.bk, MCINTPOINTS=500000), 10.0, 7
+                    self.r, n, replace(self.bk, MCINTPOINTS=500000), 10.0, 7, method="adaptive"
                 )
             save_bk_table(table, DipoleTable(flow.r, flow.y, flow.N, x0=0.01))
             torch.save(flow.replay.to("cpu"), out / "replay.pt")
             np.savez_compressed(
                 out / "trajectory.npz", r=flow.r.cpu(), y=flow.y.cpu(), N=flow.N.cpu()
             )
+        assert pt(out / "replay.pt").method == "adaptive"
+        atomic_json(
+            out / "BK_protocol.json",
+            dict(method="adaptive", seed=7, MC=500000, maxy=10.0, C2=self.bk.C2, input_sha256=key),
+        )
         if not (out / "formal_audit.json").exists():
             from adaptive_restoration import audited_gauss
             from physical_amplitude import H

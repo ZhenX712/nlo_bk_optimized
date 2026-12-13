@@ -71,8 +71,13 @@ class Prefix:
 
 
 if __name__ == "__main__":
+    import fcntl
+
     root = Q / "gradient_acceptance/500000/results"
     output = Q / "gradient_acceptance/frozen500k/y4"
+    output.mkdir(parents=True, exist_ok=True)
+    lock = (output / "execution.lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     if (
         (output / "decomposition.json").exists()
         and read(output / "decomposition.json")["status"] == "complete"

@@ -23,7 +23,7 @@ if __name__ == "__main__":
             raise RuntimeError("Historical gate interrupted; resume its saved records first")
         time.sleep(5)
     final = Q / "gradient_acceptance/frozen/y10"
-    while not (final / "failure.txt").exists():
+    while not (final / "failure.txt").exists() and not (final / "skip.json").exists():
         result = final / "decomposition.json"
         if result.exists() and json.loads(result.read_text())["status"] == "complete":
             break

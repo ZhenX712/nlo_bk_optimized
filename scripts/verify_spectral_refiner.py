@@ -17,13 +17,14 @@ def run():
     assert all(
         digest(archive / p) == sha for p, sha in read(archive / "manifest.json")["sha256"].items()
     )
-    roots = [
-        Q / "positivity",
-        Q / "positivity_recovery",
-        Q / "strict",
-        Q / "smooth_refinement",
-        *[Q / f"network/network_{i}/refinement" for i in (1, 2, 3)],
-    ]
+    roots = sorted(
+        {
+            file.parents[3]
+            for file in Q.glob("**/branches/main/accepted/*.json")
+            if not any(a in file.relative_to(Q).parts for a in ("start", "regression41"))
+            and not any(a.startswith("protocol_invalid_") for a in file.parts)
+        }
+    )
     checks = []
     banks = {}
     for root in roots:

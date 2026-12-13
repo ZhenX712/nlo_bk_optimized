@@ -1,0 +1,9 @@
+{
+  "time": 1797162527.1950839,
+  "reason": "Adaptive baseline used default float32 Sobol initial-point cache despite FP64 draw",
+  "evidence": "performance/Sobol_default_dtype_diagnostic.json",
+  "failed_before_any_perturbation": true,
+  "failed_flow_not_saved": "baseline guard ran before checkpoint serialization",
+  "canonical_inputs": "gradient_acceptance/100000/results/large_571_y2_mc100000.trajectory.pt",
+  "remedy": "FP64 default dtype before sampler construction; restore caller dtype in public API"
+}

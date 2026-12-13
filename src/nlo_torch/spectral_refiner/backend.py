@@ -4,6 +4,7 @@ Requires the repository checkout and its archived Filon plan. Importing the
 public tensor/objective module alone does not load these artifacts.
 """
 
+import hashlib
 import importlib
 import json
 import shutil
@@ -15,6 +16,74 @@ from pathlib import Path
 
 import numpy as np
 import torch
+
+
+def bind_experiment(api, initial, output):
+    """Never reuse a cached trajectory for a different input or physical setup."""
+
+    def tensor_hash(value):
+        a = value.detach().cpu().contiguous().numpy()
+        return hashlib.sha256(a.tobytes()).hexdigest()
+
+    cfg = api.config
+    data = dict(
+        version=1,
+        r=tensor_hash(api.r),
+        k=tensor_hash(api.k),
+        N0=tensor_hash(initial),
+        bk={k: v.name if isinstance(v, Enum) else v for k, v in asdict(cfg.bk).items()},
+        physics=cfg.physics,
+        maxy=cfg.maxy,
+        objective=cfg.objective,
+        rapidities=list(cfg.rapidities),
+        protect_through=cfg.protect_through,
+        strict_certificate=(
+            None if cfg.strict_certificate is None else tensor_hash(cfg.strict_certificate)
+        ),
+        smooth_certificate=(
+            None
+            if cfg.smooth_certificate is None
+            else {k: tensor_hash(v) for k, v in cfg.smooth_certificate.items()}
+        ),
+        HERA_allowance=cfg.hera_allowed_increase,
+        HERA_fitted=bool(cfg.provenance.get("HERA_fitted")),
+    )
+    # Normalize tuples and JSON-compatible scalars before comparison.
+    data = json.loads(json.dumps(data, sort_keys=True, allow_nan=False))
+    path = output / "input_binding.json"
+    if path.exists():
+        if json.loads(path.read_text()) != data:
+            raise ValueError(
+                "Output is bound to a different input/configuration; use a new directory"
+            )
+        return
+    # Earlier experiment archives predate this guard. Check their original input
+    # and configuration before adding a binding; do not trust cached spectra alone.
+    prior = output / "start/candidate.npz"
+    if prior.exists():
+        with np.load(prior) as old:
+            for key, now in [("r", api.r), ("N_after", initial)]:
+                if not np.array_equal(old[key], now.detach().cpu().numpy()):
+                    raise ValueError("Existing experiment has a different initial state/grid")
+        config = output / "config.json"
+        if config.exists():
+            previous = json.loads(config.read_text())
+            for key in ("bk", "physics", "maxy", "objective", "protect_through"):
+                if key in previous and previous[key] != data[key]:
+                    raise ValueError(f"Existing experiment has a different {key}")
+    path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+
+
+def restored_support(snapshot, *, reviewed=False):
+    """A resume cannot promote intervals excluded by numerical certification."""
+    if reviewed and "strict_approved" not in snapshot:
+        raise ValueError(
+            "Legacy resume lacks the reviewed support; start a new independently audited experiment"
+        )
+    return tuple(
+        snapshot.get(f"{name}_approved", snapshot[f"{name}_restore"])
+        for name in ("strict", "positivity")
+    )
 
 
 def legacy(name):
@@ -67,19 +136,23 @@ def refine(api, N0, resume=None):
     search = legacy("physical_search")
     old = legacy("physical_amplitude")
     cfg = api.config
+    if resume and (Path(resume) / "hera.json").exists() and not cfg.provenance.get("HERA_fitted"):
+        raise ValueError("Resume must retain the existing HERA protection provenance")
     reference = old.pt(old.H / "physical_input.pt")
     if not torch.equal(api.r.cpu(), reference["r"]) or not torch.equal(api.k.cpu(), reference["k"]):
         raise ValueError(
             "The experimental optimizer certifies the original 571/8002 grids. "
             "evaluate supports other grids with a matching Filon plan."
         )
-    formal = old.read(old.H / "input_provenance.json")["formal_config"]["constraints"]
-    if cfg.physics["constraints"] != formal:
-        raise ValueError("The current optimizer requires the unchanged original formal constraints")
+    formal = old.read(old.H / "input_provenance.json")["formal_config"]
+    for family in ("constraints", "physics", "fourier"):
+        if cfg.physics.get(family) != formal[family]:
+            raise ValueError(f"The current optimizer requires the unchanged formal {family}")
     if cfg.bk.DE_SOLVER_STEP != 0.2:
         raise ValueError("Experimental optimization requires the certified 0.2 output grid")
     out = Path(cfg.output).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    bind_experiment(api, N0, out)
     (out / "initial_gauss_cache").mkdir(exist_ok=True)
 
     def event(name, **kw):
@@ -479,9 +552,15 @@ def refine(api, N0, resume=None):
         run.c = base.InitialConstraints(run.r, run.original, run.obj)
         classification = working / "classification.npz"
         if classification.exists():
-            masks = np.load(classification)
-            run.strict_support = torch.from_numpy(masks["strict_restore"]).to(run.r.device)
-            run.positivity_support = torch.from_numpy(masks["positivity_restore"]).to(run.r.device)
+            with np.load(classification) as masks:
+                strict, positivity = restored_support(
+                    masks,
+                    reviewed=(
+                        cfg.strict_certificate is not None or cfg.strict_reviewer is not None
+                    ),
+                )
+                run.strict_support = torch.from_numpy(strict).to(run.r.device)
+                run.positivity_support = torch.from_numpy(positivity).to(run.r.device)
         snapshot = working / "refiner_objective.json"
         restored_objective = old.read(snapshot)["objective"] if snapshot.exists() else "positivity"
         if cfg.objective not in ("auto", restored_objective):
@@ -559,6 +638,8 @@ def refine(api, N0, resume=None):
         np.savez_compressed(
             working / "classification.npz",
             **{f"{a}_{b}": v.cpu() for a, d in decision.items() for b, v in d.items()},
+            strict_approved=run.strict_support.cpu(),
+            positivity_approved=run.positivity_support.cpu(),
         )
         if cfg.objective == "auto":
             pos, strict = (
@@ -758,6 +839,7 @@ def refine(api, N0, resume=None):
                             old.atomic_json(
                                 p / "refiner_objective.json", dict(objective=run.selected)
                             )
+                            old.atomic_json(p / "provenance.json", cfg.provenance)
                             history.append(accepted)
                             parent = p
                             radius = accepted["next_radius"]
@@ -807,7 +889,10 @@ def refine(api, N0, resume=None):
             after=after,
             source=str(parent),
             frozen_producer=True,
-            hera_protected=cfg.hera_evaluator is not None,
+            hera_guard_configured=cfg.hera_evaluator is not None,
+            hera_protected=(
+                cfg.hera_evaluator is not None and any(x["status"] == "accepted" for x in history)
+            ),
         ),
     )
     return RefinerResult(

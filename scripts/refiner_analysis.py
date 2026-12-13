@@ -24,6 +24,8 @@ def analyze():
     spectra = []
     gradients = []
     for f in sorted(Q.glob("**/proposal.json")):
+        if any(p.startswith("protocol_invalid_") for p in f.parts):
+            continue
         if any(x in f.parts for x in ["regression41", "start", "network_selection_v1"]):
             continue
         p = read(f)
@@ -61,6 +63,8 @@ def analyze():
             )
         trials.append(record)
     for f in sorted(Q.glob("**/audit.json")):
+        if any(p.startswith("protocol_invalid_") for p in f.parts):
+            continue
         if any(x in f.parts for x in ["regression41", "network_selection_v1"]):
             continue
         d = read(f)
@@ -74,6 +78,8 @@ def analyze():
                 )
                 spectra.append(flat)
     for f in sorted(Q.glob("**/gradients/*.npz")):
+        if any(p.startswith("protocol_invalid_") for p in f.parts):
+            continue
         if "regression41" in f.parts:
             continue
         a = np.load(f)
@@ -113,6 +119,50 @@ def analyze():
     write(dest / "spectra.csv", spectra)
     write(dest / "gradients.csv", gradients)
     atomic_json(dest / "gradient_gates.json", gates)
+    accepted_rows = []
+    for root in (
+        Q / "positivity",
+        Q / "positivity_recovery",
+        Q / "strict",
+        Q / "smooth_refinement",
+    ):
+        for ticket in sorted(root.glob("branches/main/accepted/*.json")):
+            entry = read(ticket)
+            for mc, seed in ((100000, 7), (100000, 59), (500000, 7), (500000, 59)):
+                before, after = [
+                    read(ROOT / entry[key] / f"mc{mc}_seed{seed}/audit.json")
+                    for key in ("parent", "source")
+                ]
+                for method in ("Filon", "Gauss24", "Gauss40"):
+                    a, b = before[method], after[method]
+                    for ya, yb in zip(a["by_y"], b["by_y"]):
+                        row = dict(
+                            branch=root.name,
+                            update=entry["index"],
+                            source=entry["source"],
+                            MC=mc,
+                            seed=seed,
+                            method=method,
+                            y=ya["y"],
+                            rho=entry["rho"],
+                            radius=entry["radius"],
+                        )
+                        for name in (
+                            "minimum",
+                            "negative_points",
+                            "below_floor",
+                            "maximum",
+                            "integral_logk",
+                            "positivity",
+                            "shape",
+                            "slope_max",
+                            "rising_intervals",
+                            "flat",
+                            "strict_decrease_violations",
+                        ):
+                            row[name + "_before"], row[name + "_after"] = ya[name], yb[name]
+                        accepted_rows.append(row)
+    write(dest / "accepted_metrics.csv", accepted_rows)
     atomic_json(
         dest / "status.json",
         dict(

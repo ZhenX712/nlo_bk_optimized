@@ -4,6 +4,7 @@ import subprocess
 import sys
 import time
 
+from physical_amplitude import atomic_json, read
 from refiner_archive import Q
 
 if __name__ == "__main__":
@@ -22,6 +23,21 @@ if __name__ == "__main__":
     for y in (2, 4, 10):
         out = Q / "gradient_acceptance/frozen" / f"y{y}"
         out.mkdir(parents=True, exist_ok=True)
+        gate = Q / f"gradient_acceptance/100000/results/large_571_y{y}_mc100000.json"
+        if read(gate)["status"] == "passed":
+            atomic_json(
+                out / "skip.json",
+                dict(
+                    status="additional_control_not_run",
+                    reason="Current unchanged gate passed all six directions",
+                    source=str(gate),
+                    original_failed_record_preserved=True,
+                ),
+            )
+            continue
+        result = out / "decomposition.json"
+        if result.exists() and read(result)["status"] == "complete":
+            continue
         with (Q / "performance" / f"frozen_y{y}.log").open("a") as f:
             subprocess.run(
                 [
@@ -38,6 +54,12 @@ if __name__ == "__main__":
                 stdout=f,
                 stderr=subprocess.STDOUT,
             )
+    with (Q / "performance/frozen_500k_prefix.log").open("a") as f:
+        subprocess.run(
+            [sys.executable, "scripts/refiner_500k_frozen_prefix.py"],
+            stdout=f,
+            stderr=subprocess.STDOUT,
+        )
     with (Q / "performance/gradient_fresh.log").open("a") as f:
         subprocess.run(
             [sys.executable, "scripts/refiner_fresh_directions.py"],

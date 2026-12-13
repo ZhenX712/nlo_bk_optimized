@@ -1,0 +1,22 @@
+..F...                                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_smooth_curvature_has_no_high_frequency_penalty ______________
+
+    def test_smooth_curvature_has_no_high_frequency_penalty():
+        x=torch.linspace(-2.,2.,101,dtype=torch.float64)
+        # log S cubic gives a quadratic effective slope, which is permitted.
+        s=(-3-2*x-.08*x**2-.01*x**3).exp()[None]
+        high,valid=slope_anomaly(s,x.exp())
+>       assert valid.all() and high.abs().max()<3e-12
+E       assert (tensor(True) and tensor(4.1721e-12, dtype=torch.float64) < 3e-12)
+E        +  where tensor(True) = <built-in method all of Tensor object at 0x74077fd9c730>()
+E        +    where <built-in method all of Tensor object at 0x74077fd9c730> = tensor([[True, True, True, True, True, True, True, True, True, True, True, True,\n         True, True, True, True, True...ue, True, True, True,\n         True, True, True, True, True, True, True, True, True, True, True, True,\n         True]]).all
+E        +  and   tensor(4.1721e-12, dtype=torch.float64) = <built-in method max of Tensor object at 0x74077fd9cc30>()
+E        +    where <built-in method max of Tensor object at 0x74077fd9cc30> = tensor([[2.2183e-13, 1.7693e-14, 1.9842e-13, 3.6000e-13, 3.8969e-13, 2.9376e-13,\n         7.1553e-14, 1.5063e-13, 1.44...    8.4087e-13, 1.1990e-12, 1.7986e-12, 1.4372e-12, 4.8287e-13, 2.2798e-12,\n         2.1583e-12]], dtype=torch.float64).max
+E        +      where tensor([[2.2183e-13, 1.7693e-14, 1.9842e-13, 3.6000e-13, 3.8969e-13, 2.9376e-13,\n         7.1553e-14, 1.5063e-13, 1.44...    8.4087e-13, 1.1990e-12, 1.7986e-12, 1.4372e-12, 4.8287e-13, 2.2798e-12,\n         2.1583e-12]], dtype=torch.float64) = <built-in method abs of Tensor object at 0x74077fd9c690>()
+E        +        where <built-in method abs of Tensor object at 0x74077fd9c690> = tensor([[ 2.2183e-13, -1.7693e-14, -1.9842e-13,  3.6000e-13, -3.8969e-13,\n          2.9376e-13, -7.1553e-14, -1.5063e-...4087e-13, -1.1990e-12,  1.7986e-12, -1.4372e-12, -4.8287e-13,\n          2.2798e-12, -2.1583e-12]], dtype=torch.float64).abs
+
+tests/test_spectral_refiner.py:42: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_spectral_refiner.py::test_smooth_curvature_has_no_high_frequency_penalty
+1 failed, 5 passed in 1.29s

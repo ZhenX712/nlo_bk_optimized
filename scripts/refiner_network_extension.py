@@ -42,13 +42,16 @@ def run(r, k, bk, physics, obj):
             if not (diagnostic / "trajectory.npz").exists():
                 start = time.monotonic()
                 with torch.no_grad():
-                    flow = solve_bk_differentiable(r, n, config, 3.4, 7)
+                    flow = solve_bk_differentiable(r, n, config, 3.4, 7, method="adaptive")
                 torch.save(flow.replay.to("cpu"), diagnostic / "replay.pt")
                 np.savez_compressed(
                     diagnostic / "trajectory.npz", r=r.cpu(), y=flow.y.cpu(), N=flow.N.cpu()
                 )
                 atomic_json(diagnostic / "timing.json", dict(seconds=time.monotonic() - start))
             a = np.load(diagnostic / "trajectory.npz")
+            from physical_amplitude import pt
+
+            assert pt(diagnostic / "replay.pt").method == "adaptive"
             spectra = audited_gauss(diagnostic, a["r"], np.log(a["N"]), k.cpu().numpy(), a["y"])
             audits = {
                 name: audit_grid(a["y"], k.cpu().numpy(), s, physics)

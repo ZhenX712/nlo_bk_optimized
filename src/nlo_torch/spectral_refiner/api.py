@@ -1,11 +1,23 @@
 """Public tensor/file interface. Heavy experimental backend is imported lazily."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
+
+
+@contextmanager
+def fp64_sampling_scope():
+    """SobolEngine caches its first point in PyTorch's default floating dtype."""
+    previous = torch.get_default_dtype()
+    torch.set_default_dtype(torch.float64)
+    try:
+        yield
+    finally:
+        torch.set_default_dtype(previous)
 
 
 @dataclass
@@ -148,29 +160,39 @@ class SpectralRefiner:
         c = self.config
         mc, default_seed = c.configurations[0]
         bk = replace(c.bk, MCINTPOINTS=mc if samples is None else samples)
-        flow = solve_bk_differentiable(
-            self.r, N0, bk, c.maxy, default_seed if seed is None else seed, replay=replay
-        )
-        obj = objective(self)
-        return flow, obj.spectra(flow.N)
+        with fp64_sampling_scope():
+            flow = solve_bk_differentiable(
+                self.r,
+                N0,
+                bk,
+                c.maxy,
+                default_seed if seed is None else seed,
+                method="adaptive",
+                replay=replay,
+            )
+            obj = objective(self)
+            return flow, obj.spectra(flow.N)
 
     def refine(self, N0, *, resume=None):
         self._validate(N0)
         from .backend import refine
 
         try:
-            return refine(self, N0, resume=resume)
+            with fp64_sampling_scope():
+                return refine(self, N0, resume=resume)
         except BaseException as exc:
             import json
+            import time
             import traceback
 
             root = Path(self.config.output)
             root.mkdir(parents=True, exist_ok=True)
-            (root / "failure.json").write_text(
-                json.dumps(
-                    dict(status="failed", error=str(exc), traceback=traceback.format_exc()),
-                    indent=2,
-                )
-                + chr(10)
-            )
+            record = json.dumps(
+                dict(status="failed", error=str(exc), traceback=traceback.format_exc()),
+                indent=2,
+            ) + chr(10)
+            archive = root / "failures"
+            archive.mkdir(exist_ok=True)
+            (archive / f"{time.time_ns()}.json").write_text(record)
+            (root / "failure.json").write_text(record)
             raise

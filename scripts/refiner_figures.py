@@ -79,6 +79,71 @@ def run():
                 ax.grid(alpha=0.2)
             fig.savefig(dest / (group.parent.name + "_" + group.name + "_progress.png"), dpi=150)
             plt.close(fig)
+            tickets = sorted(group.glob("branches/main/accepted/*.json"))
+            last = json.loads(tickets[-1].read_text())
+            from physical_amplitude import ROOT
+
+            final = ROOT / last["source"]
+            initial = group / "start"
+            before = np.load(initial / "mc100000_seed7/state.npz")
+            after = np.load(final / "mc100000_seed7/state.npz")
+            y = after["y"]
+            checkpoint = final / "accepted.pt"
+            import torch
+
+            k = torch.load(checkpoint, map_location="cpu", weights_only=False)["k"].numpy()
+            if group.name == "strict":
+                indices = [int(abs(y - v).argmin()) for v in (1.2, 1.4, 3.2, 3.4)]
+            else:
+                scale = np.maximum(0.01 / (1 + (k / 2) ** 2) ** 2, 1e-9)
+                severity = np.maximum((1e-12 - before["spectrum"]) / scale, 0).max(-1)
+                indices = sorted(np.argsort(severity)[-4:])
+            fig, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
+            for ax, iy in zip(axes.flat, indices):
+                ax.plot(k, before["spectrum"][iy], "k--", lw=1, label="Before")
+                ax.plot(k, after["spectrum"][iy], lw=1, label="After")
+                ax.set(
+                    xscale="log",
+                    xlabel="k [GeV]",
+                    ylabel="Filon spectrum",
+                    title=f"Y={y[iy]:.1f}",
+                    xlim=(k[0], k[-1]),
+                )
+                low = min(before["spectrum"][iy].min(), after["spectrum"][iy].min())
+                high = max(before["spectrum"][iy].max(), after["spectrum"][iy].max())
+                if low > 0:
+                    ax.set_yscale("log")
+                    ax.set_ylim(low * 0.8, high * 1.2)
+                else:
+                    ax.set_yscale("symlog", linthresh=1e-9)
+                    ax.axhline(0, color=".5", lw=0.5)
+                    ax.set_ylim(low * 1.15, high * 1.2)
+                ax.legend()
+            fig.savefig(dest / (group.parent.name + "_" + group.name + "_spectra.png"), dpi=150)
+            plt.close(fig)
+            if group.name == "strict":
+                scale = np.maximum(0.01 / (1 + (k / 2) ** 2) ** 2, 1e-9)
+                denominator = np.diff(np.log(k)) * np.maximum((scale[:-1] + scale[1:]) / 2, 1e-8)
+                residuals = [
+                    np.diff(a["spectrum"], axis=-1) / denominator + 1e-4 for a in (before, after)
+                ]
+                centres = np.sqrt(k[:-1] * k[1:])
+                fig, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
+                for ax, iy in zip(axes.flat, indices):
+                    peak = int(residuals[0][iy].argmax())
+                    select = abs(np.log(centres / centres[peak])) < 0.25
+                    for value, style, label in zip(residuals, ("k--", "C0-"), ("Before", "After")):
+                        ax.plot(centres[select], value[iy, select], style, label=label)
+                    ax.axhline(0, color=".5", lw=0.5)
+                    ax.set(
+                        xscale="log",
+                        xlabel="k [GeV]",
+                        ylabel="Formal decrease residual",
+                        title=f"Y={y[iy]:.1f}: original worst interval neighbourhood",
+                    )
+                    ax.legend()
+                fig.savefig(dest / "strict_residuals.png", dpi=150)
+                plt.close(fig)
     smooth = Q / "smoothness/evidence.npz"
     if smooth.exists():
         a = np.load(smooth)

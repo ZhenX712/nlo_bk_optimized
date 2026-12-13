@@ -1,0 +1,21 @@
+[W1213 14:45:52.523154503 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2803892224 bytes (free: 2441084928, total: 16575954944).
+[W1213 14:45:52.523371765 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2803892224 bytes (free: 2441084928, total: 16575954944).
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/refiner_qp_diagnostics.py", line 80, in <module>
+    run()
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/refiner_qp_diagnostics.py", line 12, in run
+    r, original, k, bk, cfg, obj, model = base.setup(H)
+                                          ^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/constrained_initial_state_optimization.py", line 75, in setup
+    objective = SpectralObjective(
+                ^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/direct_initial_state_optimization.py", line 106, in __init__
+    if path.exists():self.plan=torch.load(path,weights_only=False).to(r.device)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/numerics/momentum_differentiable.py", line 31, in to
+    return FilonPlan(*(x.to(device) for x in (self.r,self.k,self.logn_map,self.endpoint_slope,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/numerics/momentum_differentiable.py", line 31, in <genexpr>
+    return FilonPlan(*(x.to(device) for x in (self.r,self.k,self.logn_map,self.endpoint_slope,
+                       ^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.61 GiB. GPU 0 has a total capacity of 15.44 GiB of which 2.27 GiB is free. Process 1245271 has 1.16 GiB memory in use. Process 1245522 has 10.11 GiB memory in use. Including non-PyTorch memory, this process has 454.00 MiB memory in use. Of the allocated memory 190.59 MiB is allocated by PyTorch, and 3.41 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

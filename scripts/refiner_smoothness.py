@@ -15,6 +15,7 @@ from nlo_torch.spectral_refiner.objectives import residuals, slope_anomaly, smoo
 
 
 def forward(label, r, n, bk, k, output_step=0.2, *, maxy=3.4, output_root=None, samples=100000):
+    torch.set_default_dtype(torch.float64)
     folder = (Q / "smoothness" if output_root is None else output_root) / label
     folder.mkdir(exist_ok=True, parents=True)
     if not (folder / "trajectory.npz").exists():
@@ -26,11 +27,13 @@ def forward(label, r, n, bk, k, output_step=0.2, *, maxy=3.4, output_root=None, 
                 replace(bk, RPOINTS=len(r) - 1, MCINTPOINTS=samples, DE_SOLVER_STEP=output_step),
                 maxy,
                 7,
+                method="adaptive",
             )
         np.savez_compressed(folder / "trajectory.npz", r=r.cpu(), y=f.y.cpu(), N=f.N.cpu())
         torch.save(f.replay.to("cpu"), folder / "replay.pt")
         atomic_json(folder / "timing.json", dict(seconds=time.monotonic() - t))
     a = np.load(folder / "trajectory.npz")
+    assert pt(folder / "replay.pt").method == "adaptive", "Cached convergence flow is not adaptive"
     gauss = audited_gauss(folder, a["r"], np.log(a["N"]), k, a["y"])
     targets = np.arange(round(maxy / 0.2) + 1) * 0.2
     take = [int(np.argmin(abs(a["y"] - v))) for v in targets]
@@ -38,12 +41,20 @@ def forward(label, r, n, bk, k, output_step=0.2, *, maxy=3.4, output_root=None, 
     return torch.from_numpy(gauss[1][take])
 
 
-def run():
+def run(network=None):
+    torch.set_default_dtype(torch.float64)
     torch.set_num_threads(2)
-    archive = pt(SOURCE / "accepted.pt")
-    r, k, n = [archive[x].cuda() for x in ("r", "k", "N0")]
     bk = pt(SOURCE / "mc100000_seed7/replay.pt").config
-    root = Q / "smoothness"
+    if network is None:
+        archive = pt(SOURCE / "accepted.pt")
+        r, k, n = [archive[x].cuda() for x in ("r", "k", "N0")]
+        root, baseline = Q / "smoothness", Q / "strict/start"
+    else:
+        origin = Q / f"network/network_{network}"
+        a = np.load(origin / "input.npz")
+        r, k, n = [torch.from_numpy(a[x]).cuda() for x in ("r", "k", "N0")]
+        bk = replace(bk, C2=float(a["C2"]))
+        root, baseline = origin / "smoothness", origin / "refinement/start"
     root.mkdir(exist_ok=True)
     fine_r = torch.empty(2 * len(r) - 1, device=r.device, dtype=r.dtype)
     fine_r[::2] = r
@@ -52,15 +63,28 @@ def run():
     # This is the same production upper clipping of interpolated log amplitude.
     fine_n = torch.from_numpy(np.exp(np.minimum(interpolated, 0))).cuda()
     fine_n[::2] = n
-    radial = forward("radial_1141", fine_r, fine_n, bk, k.cpu().numpy())
-    rapidity = forward("output_step_01", r, n, bk, k.cpu().numpy(), 0.1)
-    source = Q / "strict/start/mc100000_seed7"
+    cached = origin / "shape_y4/grid_validation" if network == 1 else None
+    if cached is not None and all(
+        (cached / name / "formal_spectra.npz").exists()
+        for name in ("radial_1141", "output_step_01")
+    ):
+        radial = torch.from_numpy(
+            np.load(cached / "radial_1141/formal_spectra.npz")["Gauss40"][:18]
+        )
+        dydata = np.load(cached / "output_step_01/formal_spectra.npz")
+        take = [int(abs(dydata["y"] - y).argmin()) for y in np.arange(18) * 0.2]
+        rapidity = torch.from_numpy(dydata["Gauss40"][take])
+        atomic_json(root / "reuse.json", dict(source=str(cached), same_N0=True, same_C2=bk.C2))
+    else:
+        radial = forward("radial_1141", fine_r, fine_n, bk, k.cpu().numpy(), output_root=root)
+        rapidity = forward("output_step_01", r, n, bk, k.cpu().numpy(), 0.1, output_root=root)
+    source = baseline / "mc100000_seed7"
     a = np.load(source / "formal_spectra.npz")
     primary = torch.from_numpy(a["Gauss40"])
     samples = []
     # Full four MC/seed configurations, both independent integrations.
     for mc, seed in ((100000, 7), (100000, 59), (500000, 7), (500000, 59)):
-        folder = Q / "strict/start" / f"mc{mc}_seed{seed}"
+        folder = baseline / f"mc{mc}_seed{seed}"
         if not (folder / "formal_spectra.npz").exists():
             raise FileNotFoundError("Run strict baseline before smoothness validation")
         a = np.load(folder / "formal_spectra.npz")
@@ -155,7 +179,7 @@ def run():
 
         physics = read(H / "input_provenance.json")["formal_config"]
         cfg = RefinerConfig(
-            output=Q / "smooth_refinement",
+            output=Q / "smooth_refinement" if network is None else origin / "smooth_refinement",
             physics=physics,
             bk=bk,
             maxy=3.4,
@@ -164,10 +188,34 @@ def run():
             attempts=3,
             smooth_certificate=dict(support=actual.cuda(), error=evidence["error"].cuda()),
         )
-        SpectralRefiner(r, k, cfg).refine(n)
+        if network is not None:
+            import shutil
+
+            from refiner_hera import DirectHERA
+
+            cfg.provenance = read(origin / "source.json")
+            cfg.hera_allowed_increase = 0.0
+            cfg.hera_evaluator = DirectHERA(r, bk, cfg.provenance, origin / "direct_HERA")
+            cfg.output.mkdir(exist_ok=True)
+            if not (cfg.output / "start").exists():
+                shutil.copytree(baseline, cfg.output / "start")
+        result = SpectralRefiner(r, k, cfg).refine(n)
+        if network is not None and any(a["status"] == "accepted" for a in result.history):
+            from refiner_long import run as long_run
+
+            long_run(cfg.output)
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--network", nargs="+", type=int)
+    args = parser.parse_args()
+    if args.network:
+        for number in args.network:
+            run(number)
+        raise SystemExit(0)
     run()
     import subprocess
     import sys

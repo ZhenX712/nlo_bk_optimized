@@ -10,6 +10,7 @@ from refiner_archive import Q
 from nlo_torch.bk.differentiable import derivative_components
 
 if __name__ == "__main__":
+    torch.set_default_dtype(torch.float64)
     torch.set_num_threads(2)
     root = Q / "network/network_5"
     out = root / "strict_review/rhs_grid_diagnostic.json"
@@ -19,6 +20,8 @@ if __name__ == "__main__":
     fine = np.load(root / "strict_review/radial_1141/trajectory.npz")
     first = pt(root / "refinement/start/mc100000_seed7/replay.pt")
     second = pt(root / "strict_review/radial_1141/replay.pt")
+    assert first.method == second.method == "adaptive"
+    assert torch.equal(first.epochs[0].points, second.epochs[0].points), "Raw Sobol points differ"
     np.testing.assert_array_equal(original["N0"], fine["N"][0, ::2])
     np.testing.assert_array_equal(original["r"], fine["r"][::2])
     r, n, rf, nf = [

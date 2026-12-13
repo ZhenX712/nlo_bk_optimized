@@ -10,6 +10,10 @@
 - `refiner_long.py`、`refiner_analysis.py`、`refiner_figures.py`、`refiner_qp_diagnostics.py`、`verify_spectral_refiner.py` 保存长轨迹、成本、失败和独立核验。新增 `tests/test_spectral_refiner.py`。
 - 新增四份主报告及独立 [results/spectral_refiner](results/spectral_refiner)。大型 `.pt` 依照既有规则留在本机，Git保存可移植数组、谱、配置、日志和文件哈希。原生产 CUDA、UV cut、积分定义、正式物理阈值与历史 acceptance_gate 保持原样。
 
+- 追加数值复核支持的resume持久化、输入/配置缓存绑定与逐次失败归档。真实网络输出的共享采样径向/半步对照由 `refiner_frozen_grid_diagnostic.py`、`refiner_rhs_grid_diagnostic.py` 保存；`refiner_inventory.py` 对本地大型掩码及replay一并生成SHA256清单。
+
+- 修复新增包装层漏传adaptive协议和Sobol首点默认dtype问题；生产solver默认值及物理内核均未修改。错误比较完整撤回封存，原六次有效adaptive更新不受影响。添加真实fresh第41步回归、采样首点核验和受控错误复现，修复后全套98项测试通过。
+
 ## 数值条件与可行余量恢复（experimental）
 
 - `scripts/numerical_archive.py` 封存第 36 步并核验 SHA256。`numerical_inputs.py`、`numerical_run.py` 读取实验初态与实际更新后梯度，复核 399 点独立分支。
