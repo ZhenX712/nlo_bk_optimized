@@ -61,13 +61,13 @@ def check_limits(metrics, radius, metric, limits):
     return ratios
 
 
-def step_metrics(folder, metric, radius, limits):
+def step_metrics(folder, metric, radius, limits, *, expected_dimension=566):
     z = np.load(folder / "candidate.npz")
     mask = z["mask"]
     before = z["N_before"]
     after = z["N_after"]
     du = z["projected"]
-    assert np.array_equal(before[~mask], after[~mask]) and int(mask.sum()) == 566
+    assert np.array_equal(before[~mask], after[~mask]) and int(mask.sum()) == expected_dimension
     jac = z["jacobian"][mask]
     change = after - before
     relative = change / before
@@ -253,7 +253,7 @@ class Branch(Trial):
             logits=self.z.cpu(),
             k=self.k.cpu(),
             C2=self.bk.C2,
-            maxy=3.0,
+            maxy=self.maxy,
             gradient_N0=torch.from_numpy(joint["N0"]),
             gradient_logits=torch.from_numpy(joint["logits"]),
             qp=pt(path / "qp.pt"),

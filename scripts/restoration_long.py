@@ -180,14 +180,14 @@ def extend(run, source, label, *, seed=7, out=OUT, event=log, checkpoint=None):
     assert (
         replay.config == run.bk
         and replay.seed == seed
-        and replay.maxy in (2,3)
+        and replay.maxy >= 0.4
         and replay.method == "adaptive"
     )
     assert torch.equal(s["N0"], pt((checkpoint or source) / "accepted.pt")["N0"]) and torch.equal(s["r"], r.cpu())
-    if replay.maxy == 3:
+    if replay.maxy >= 3:
         # The standalone Y=3 endpoint is clipped to exactly 3. Production
         # Y=10 reaches 3.0000000000000004. Share only the exact prefix to 2.8.
-        assert len(s["y"]) == 16 and abs(float(s["y"][-2])-2.8)<1e-12
+        assert len(s["y"]) == 1 + round(replay.maxy / run.bk.DE_SOLVER_STEP) and abs(float(s["y"][-2])-(replay.maxy-run.bk.DE_SOLVER_STEP))<1e-12
         stop=[i for i,step in enumerate(replay.steps) if step.output][-2]+1
         replay.steps=replay.steps[:stop]
         s["NrY"],s["y"]=s["NrY"][:-1],s["y"][:-1]

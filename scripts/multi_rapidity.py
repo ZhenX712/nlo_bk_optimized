@@ -172,7 +172,7 @@ class Experiment(ad.Run):
         details = self.evaluate(path, mc, seed, event=self.log_event)
         state = pt(d / "state.pt")
         y = state["y"].cuda()
-        assert len(y) == 16 and abs(float(y[-1]) - 3) < 1e-12
+        assert len(y) == 1 + round(self.maxy / self.bk.DE_SOLVER_STEP) and abs(float(y[-1]) - self.maxy) < 1e-12
         independent = np.load(d / "formal_spectra.npz")
         series = {
             "Filon": state["spectrum"],
@@ -199,7 +199,7 @@ class Experiment(ad.Run):
         state = pt(folder / "state.pt")
         n = state["N0"].cuda().requires_grad_()
         flow, s, timing = base.forward(
-            self.r, n, self.bk, *CONFIGS[0], self.obj, replay=plan, gradient=True, maxy=3.0
+            self.r, n, self.bk, *CONFIGS[0], self.obj, replay=plan, gradient=True, maxy=self.maxy
         )
         assert torch.equal(flow.N.detach().cpu(), state["NrY"])
         assert torch.equal(s.detach().cpu(), state["spectrum"])

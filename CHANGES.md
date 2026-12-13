@@ -1,5 +1,15 @@
 # 修改文件清单
 
+## Differentiable BK Spectral Refiner（experimental）
+
+- 新增 `src/nlo_torch/spectral_refiner/` 的 Tensor/文件接口、原 residual 聚焦目标、独立收敛证据分类及已有优化器适配层。复用现有 CUDA VJP、离散伴随、Filon、QP、物理振幅 B、信赖域和向内余量，不重写这些算法。
+- `scripts/run_spectral_refiner.py` 为独立入口。`refiner_archive.py`、`refiner_regression.py` 封存第41步并重新核验接口的轨迹、谱与梯度。`refiner_strict.py`、`refiner_positivity_recovery.py` 保存相互独立的真实恢复实验和实际连续接受链。
+- `refiner_network_inventory.py`、`refiner_network_screen.py`、`refiner_network_precision.py`、`refiner_network_extension.py`、`refiner_run_queue.py` 核对真实网络输出来源与正式约束。`refiner_hera.py` 使用冻结生产 DIS 和原407点相关χ²，固定网络、C²与σ₀，按用户要求只允许总χ²不增加。
+- `refiner_smoothness.py` 独立计算 MC/seed、积分、径向与快度离散证据。`refiner_gradient_acceptance.py`、`refiner_gradient_queue.py`、`refiner_fresh_directions.py` 在独立目录执行原严格梯度 gate 与 fresh 动态诊断。`diagnose_frozen_masks.py` 自动选择实际失败方向并改善有限差分验证的相消处理，验收容差不变。
+- `multi_rapidity.py`、`physical_search.py`、`restoration_long.py` 增加实验快度与实际自由度支持，保留历史默认值。`numerical_mp.py` 在原完整多精度积分中加入正式 log-N 上截断根分段，支持真实网络的精确饱和节点，不修改物理定义。
+- `refiner_long.py`、`refiner_analysis.py`、`refiner_figures.py`、`refiner_qp_diagnostics.py`、`verify_spectral_refiner.py` 保存长轨迹、成本、失败和独立核验。新增 `tests/test_spectral_refiner.py`。
+- 新增四份主报告及独立 [results/spectral_refiner](results/spectral_refiner)。大型 `.pt` 依照既有规则留在本机，Git保存可移植数组、谱、配置、日志和文件哈希。原生产 CUDA、UV cut、积分定义、正式物理阈值与历史 acceptance_gate 保持原样。
+
 ## 数值条件与可行余量恢复（experimental）
 
 - `scripts/numerical_archive.py` 封存第 36 步并核验 SHA256。`numerical_inputs.py`、`numerical_run.py` 读取实验初态与实际更新后梯度，复核 399 点独立分支。

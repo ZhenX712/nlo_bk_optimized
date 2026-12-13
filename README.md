@@ -1,5 +1,13 @@
 # FP64 differentiable NLO BK
 
+[通用谱形修正器（experimental）](SPECTRAL_REFINER.md) 将真实 BK、原 Filon、
+物理振幅 B、约束 QP 与信赖域封装为完整 FP64 初态接口。第41步独立封存，
+正性、严格递减和平滑性实验分别记录；没有可靠恢复目标时不计有效更新。
+另见[平滑性证据](SMOOTHNESS_OBJECTIVE_VALIDATION.md)、
+[真实网络迁移及 HERA 零增量保护](NETWORK_INITIAL_STATE_TRANSFER.md)、
+[独立严格梯度验收](GRADIENT_ACCEPTANCE_STATUS.md)和
+[运行与恢复命令](results/spectral_refiner/REPRODUCE.md)。
+
 [高动量精度与可行余量恢复](NUMERICAL_CONDITIONING.md) 从第 36 步继续至第 41 步。
 五步均通过四组动态复核，主预算联合目标下降 27.46%，负谱点 409 → 352。
 完整多精度只用于局部诊断，原正式积分、γ′ 限制和历史梯度 gate 保持不变。

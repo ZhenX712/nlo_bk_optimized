@@ -5,7 +5,7 @@ import torch
 from nlo_torch.bk.differentiable import solve_bk_differentiable
 from nlo_torch.bk.frozen_mask_diagnostics import capture_stages,replay_stages
 
-def run(stem,output,eps):
+def run(stem,output,eps,direction='auto',prefix_observer=None):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     record=dict(experimental=True,status='running',source=str(stem),eps=[],unchanged_tolerance=dict(atol=2e-6,rtol=5e-4))
     def save(): (output/'decomposition.json').write_text(json.dumps(record,indent=2,allow_nan=False)+'\n')
@@ -14,10 +14,27 @@ def run(stem,output,eps):
     data=torch.load(str(stem)+'.trajectory.pt',weights_only=False)
     r=data['r'].cuda();n=data['N'][0].cuda().requires_grad_()
     weights=torch.cos(r.log())/n.detach().clamp_min(1e-7)
-    d=n.detach()*(1-n.detach())*torch.randn(n.shape,generator=torch.Generator(device='cuda').manual_seed(314159),device='cuda')
+    scale=n.detach()*(1-n.detach())
+    if direction=='auto':
+        checked=json.loads(Path(str(stem)+'.json').read_text())
+        candidates=checked.get('directions',[])
+        failed=[row for row in candidates if not all(e['passed'] for e in row['estimates'])]
+        candidates=failed or candidates
+        direction=max(candidates,key=lambda row:max(e['abs_error']/(2e-6+5e-4*abs(row['analytic'])) for e in row['estimates']))['name'] if candidates else 'random_0'
+    if direction.startswith('random_'):
+        generator=torch.Generator(device='cuda').manual_seed(314159)
+        for _ in range(int(direction.rsplit('_',1)[1])+1):
+            d=scale*torch.randn(n.shape,generator=generator,device='cuda',dtype=n.dtype)
+    elif direction.startswith('local_r_'):
+        radius=float(direction.removeprefix('local_r_'))
+        i=(r.log()-r.new_tensor(radius).log()).abs().argmin()
+        d=torch.zeros_like(n);d[i]=scale[i]
+    else:raise ValueError('Unknown acceptance direction '+direction)
+    record['direction']=direction
     flow=solve_bk_differentiable(r,n,plan.config,plan.maxy,plan.seed,replay=plan)
     grad,=torch.autograd.grad((flow.N[-1]*weights).sum(),n)
     analytic=float(grad@d)
+    if prefix_observer is not None:prefix_observer.baseline(plan,r,n,d,weights,flow.N)
     torch.save(dict(r=r.cpu(),N0=n.detach().cpu(),gradient=grad.cpu(),direction=d.cpu(),y=flow.y.cpu(),N=flow.N.detach().cpu()),output/'baseline.pt')
     record.update(analytic=analytic,accepted_steps=len(plan.steps),method=plan.method,analytic_s=time.perf_counter()-start);save()
     folder=output/'stage_masks'
@@ -41,8 +58,9 @@ def run(stem,output,eps):
                     else:
                         result,changes=replay_stages(r,trial,plan,folder,freeze_other=mode=='all')
                         branches[mode+str(sign)]=sum(x['input_branch_changes'] for x in changes)
-                    values.append((result[-1]*weights).sum())
-                derivatives[mode]=float((values[0]-values[1])/(2*h))
+                    if prefix_observer is not None:prefix_observer.sample(mode,h,sign,result)
+                    values.append(result[-1])
+                derivatives[mode]=float(((values[0]-values[1])*weights).sum()/(2*h))
                 times[mode]=time.perf_counter()-begin
                 print('FD',h,mode,derivatives[mode],flush=True)
             uv=derivatives['dynamic']-derivatives['uv'];other=derivatives['uv']-derivatives['all'];residual=derivatives['all']-analytic
@@ -54,6 +72,7 @@ def run(stem,output,eps):
     record.update(status='complete',total_s=time.perf_counter()-start,
       limitations='Frozen branches diagnose the same discrete formula, not a replacement physical forward. Remaining FD residual contains truncation and FP64 cancellation; nonfinite returned RHS is rejected. Original per-sample nonfinite conventions and algebraically equivalent exp_difference subbranches remain unchanged.')
     save()
+    if prefix_observer is not None:prefix_observer.finish()
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--stem',required=True);p.add_argument('--output',required=True);p.add_argument('--eps',nargs='+',type=float,default=[1e-4,5e-5]);a=p.parse_args()
     try:run(a.stem,a.output,a.eps)

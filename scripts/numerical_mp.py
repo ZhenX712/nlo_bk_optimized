@@ -77,7 +77,7 @@ def quintic(r, n):
             t = t[1:-1]
     inner = [y[0], poly[0][1], F(0), F(0), F(0), F(0)]
     # Bernstein coefficient bound for every span including the truncated final one.
-    # Fail closed if the implementation would need any interior clipping roots.
+    # Bernstein bounds identify spans that can reach the original log-N cap.
     upper = []
     for a, b, p in zip(keys, knots[6:-5], poly, strict=True):
         width = min(b, g.log(850)) - a
@@ -87,9 +87,51 @@ def quintic(r, n):
             sum(p[h] * width**h * math.comb(i, h) / math.comb(5, h) for h in range(i + 1))
             for i in range(6)
         )
-    if max(upper) >= 0 or inner[1] <= 0:
-        raise ValueError("not certified root-free, split the clipping roots before integrating")
+    if inner[1] <= 0:
+        raise ValueError("nonpositive small-r continuation slope")
     return keys, [*poly, inner], max(upper)
+
+
+def polynomial_value(p, x):
+    value = F(0)
+    for c in reversed(p):
+        value = value * x + c
+    return value
+
+
+def polynomial_roots(p, left, right):
+    """Isolate real crossing roots using derivative-monotone intervals in MPFR."""
+    while len(p) > 1 and p[-1] == 0:
+        p = p[:-1]
+    if len(p) == 1:
+        return []
+    if len(p) == 2:
+        x = -p[0] / p[1]
+        return [x] if left < x < right else []
+    critical = polynomial_roots([i * p[i] for i in range(1, len(p))], left, right)
+    roots = []
+    points = [left, *critical, right]
+    for a, b in zip(points, points[1:]):
+        fa, fb = polynomial_value(p, a), polynomial_value(p, b)
+        if fa == 0 and left < a < right:
+            roots.append(a)
+        if fa * fb >= 0:
+            continue
+        for _ in range(g.get_context().precision + 12):
+            mid = (a + b) / 2
+            if mid == a or mid == b:
+                break
+            fm = polynomial_value(p, mid)
+            if fm == 0:
+                a = b = mid
+                break
+            if fa * fm < 0:
+                b = mid
+            else:
+                a = mid
+                fa = fm
+        roots.append((a + b) / 2)
+    return sorted(set(roots))
 
 
 def legendre(order):
@@ -124,7 +166,7 @@ def taper(x):
 
 def shape(z, p):
     a, b, c, d, e, f = p
-    return g.expm1(a + z * (b + z * (c + z * (d + z * (e + z * f)))))
+    return g.expm1(min(F(0), a + z * (b + z * (c + z * (d + z * (e + z * f))))))
 
 
 def panel_block(start):
@@ -158,7 +200,7 @@ def panel_block(start):
                 mass = F(float(fp["measure"][ix0, reference]))
                 # Alternate one component at a time with shared abscissae.
                 measure0 = norm * xf * F(float(wfp[ix0])) * taper(xf)
-                sf = g.expm1(F(float(fp["interpolated"][reference, ix0])))
+                sf = g.expm1(min(F(0), F(float(fp["interpolated"][reference, ix0]))))
                 b1 = {j: g.j0(F(float(k[j]) * xd)) for j in unique}
                 b2 = {j: g.j0(k[j] * xf) for j in unique}
                 for row, j in zip(contrast, sites, strict=True):
@@ -195,12 +237,28 @@ def calculate(paths, out, order, bits, pairs, workers, diagnose=False):
         keys, p, upper = quintic(rmp, list(map(F, state[:-1].tolist())))
         splines.append(p)
         norms.append(str(upper))
+    crossing_radii = []
+    for p in splines:
+        for i, span in enumerate(p[:-1]):
+            stop = min(keys[i + 1] if i + 1 < len(keys) else g.log(rmp[-1]), g.log(850))
+            width = stop - keys[i]
+            if width <= 0:
+                continue
+            bernstein = [
+                sum(span[h] * width**h * math.comb(j, h) / math.comb(5, h) for h in range(j + 1))
+                for j in range(6)
+            ]
+            if max(bernstein) > 0 and min(bernstein) < 0:
+                crossing_radii.extend(
+                    g.exp(keys[i] + x) for x in polynomial_roots(span, F(0), width)
+                )
     panels = int(g.ceil(850 * k[-1] / 10))
     edges = sorted(
         set(
             [x for x in rmp if x < 850]
             + [F(850) * j / panels for j in range(panels + 1)]
             + [F(600)]
+            + crossing_radii
         )
     )
     norm = -2 * g.const_pi()
@@ -243,6 +301,7 @@ def calculate(paths, out, order, bits, pairs, workers, diagnose=False):
         indices=list(pairs),
         sources=list(paths),
         diagnose=diagnose,
+        crossing_roots=[str(x) for x in crossing_radii],
         logN_Bernstein_upper=norms,
         mpfr=g.mpfr_version(),
         gmpy2=g.version(),
