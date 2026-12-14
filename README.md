@@ -1,5 +1,10 @@
 # FP64 differentiable NLO BK
 
+[廉价网络拟合余量恢复](PHASE4_FIT_MARGIN.md) 从冻结网络续跑结果接续。
+13次廉价候选检查将固定C2下原Loss降至2.28209451，打开C2=0.77018246的新空间。
+仅1次主预算组合forward与1次500k复核通过；500k下Y10负谱373→353、回升183→163。
+见[实际结果与全部拒绝记录](results/phase4_fit_margin/RUN_REPORT.md)。仍有谱违规，历史gate未通过。
+
 [冻结网络的 C2 续跑](PHASE4_C2_FROZEN.md) 从 iteration21 接续，保持全部网络、
 optimizer、N0 不变。廉价拟合可行范围先行筛选，仅3次候选 BK forward 即选出
 C2=0.7508880209083632，原训练 Loss=2.2998997587，已接近2.2999上限。
