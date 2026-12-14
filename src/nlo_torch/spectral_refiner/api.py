@@ -149,7 +149,15 @@ class SpectralRefiner:
             raise ValueError("N0 must lie in [0,1] without silent clipping")
 
     def evaluate(
-        self, N0, *, replay=None, seed=None, samples=None, target_rapidities=None, profile=False
+        self,
+        N0,
+        *,
+        replay=None,
+        seed=None,
+        samples=None,
+        target_rapidities=None,
+        profile=False,
+        backward_mode="checkpoint",
     ):
         """Direct differentiable NN output -> BK -> Filon. No amplitude detachment."""
         from dataclasses import replace
@@ -179,6 +187,7 @@ class SpectralRefiner:
                 default_seed if seed is None else seed,
                 method="adaptive",
                 replay=replay,
+                backward_mode=backward_mode,
             )
             sync()
             bk_done = time.perf_counter()

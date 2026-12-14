@@ -51,6 +51,7 @@ class DifferentiableBKSpectralLoss(torch.nn.Module):
         seed=7,
         cache_dir=Path(".cache/bk_spectral_loss"),
         profile=False,
+        backward_mode="checkpoint",
     ):
         super().__init__()
         targets = tuple(float(y) for y in target_rapidities)
@@ -61,6 +62,9 @@ class DifferentiableBKSpectralLoss(torch.nn.Module):
         self.register_buffer("r", r)
         self.register_buffer("k", k)
         self.targets, self.seed, self.profile = targets, int(seed), bool(profile)
+        if backward_mode not in {"checkpoint", "stage_cache"}:
+            raise ValueError("backward_mode must be checkpoint or stage_cache")
+        self.backward_mode = backward_mode
         self.bk_config = replace(bk_config, C2=self._fixed_c2(bk_config.C2 if C2 is None else C2))
         self.physics = dict(
             constraints=dict(positive_floor=1e-12, monotonicity_margin=1e-4),
@@ -106,6 +110,7 @@ class DifferentiableBKSpectralLoss(torch.nn.Module):
             samples=self.bk_config.MCINTPOINTS,
             target_rapidities=self.targets,
             profile=self.profile,
+            backward_mode=self.backward_mode,
         )
         indices = rapidity_indices(flow.y, self.targets)
         if self.profile and N0.is_cuda:

@@ -1,0 +1,60 @@
+.F.F...                                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_cached_vjp_all_parameters_and_zero_skip[targets0] ____________
+
+flows = (tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.3714e-03, 8.6596e-03, 3.162...ch=9, output=True), AcceptedStep(y=9.799999999999997, h=0.1999999999999993, epoch=9, output=True)], rejected=12)), ...)
+targets = (2.0,)
+
+    @pytest.mark.parametrize("targets", [(2.0,), (10.0,), (2.0, 4.0, 6.0, 8.0, 10.0), ()])
+    def test_cached_vjp_all_parameters_and_zero_skip(flows, targets):
+        r, n, logc, net, cfg, full, cached = flows
+        checkpoint = full
+        seed = torch.zeros_like(full.N)
+        for i in rapidity_indices(full.y, targets).tolist():
+            seed[i] = torch.linspace(0.1, 1.0, len(r), device=r.device, dtype=r.dtype)
+        variables = (n, logc, *net.parameters())
+        with reverse_counts(True) as a:
+            reference = torch.autograd.grad((checkpoint.N * seed).sum(), variables, retain_graph=True)
+        with reverse_counts(True) as b:
+            result = torch.autograd.grad((cached.N * seed).sum(), variables, retain_graph=True)
+        for x, y in zip(reference, result, strict=True):
+>           torch.testing.assert_close(x, y, atol=1e-12, rtol=1e-11)
+E           AssertionError: Tensor-likes are not close!
+E           
+E           Mismatched elements: 2 / 17 (11.8%)
+E           Greatest absolute difference: 7.885116171113538e-12 at index (12,) (up to 1e-12 allowed)
+E           Greatest relative difference: 2.973657596835202e-10 at index (12,) (up to 1e-11 allowed)
+
+tests/test_stage_cache.py:83: AssertionError
+____________ test_cached_vjp_all_parameters_and_zero_skip[targets2] ____________
+
+flows = (tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,
+        2.3714e-03, 8.6596e-03, 3.162...ch=9, output=True), AcceptedStep(y=9.799999999999997, h=0.1999999999999993, epoch=9, output=True)], rejected=12)), ...)
+targets = (2.0, 4.0, 6.0, 8.0, 10.0)
+
+    @pytest.mark.parametrize("targets", [(2.0,), (10.0,), (2.0, 4.0, 6.0, 8.0, 10.0), ()])
+    def test_cached_vjp_all_parameters_and_zero_skip(flows, targets):
+        r, n, logc, net, cfg, full, cached = flows
+        checkpoint = full
+        seed = torch.zeros_like(full.N)
+        for i in rapidity_indices(full.y, targets).tolist():
+            seed[i] = torch.linspace(0.1, 1.0, len(r), device=r.device, dtype=r.dtype)
+        variables = (n, logc, *net.parameters())
+        with reverse_counts(True) as a:
+            reference = torch.autograd.grad((checkpoint.N * seed).sum(), variables, retain_graph=True)
+        with reverse_counts(True) as b:
+            result = torch.autograd.grad((cached.N * seed).sum(), variables, retain_graph=True)
+        for x, y in zip(reference, result, strict=True):
+>           torch.testing.assert_close(x, y, atol=1e-12, rtol=1e-11)
+E           AssertionError: Tensor-likes are not close!
+E           
+E           Mismatched elements: 1 / 17 (5.9%)
+E           Greatest absolute difference: 5.424549698318515e-12 at index (12,) (up to 1e-12 allowed)
+E           Greatest relative difference: 2.1220381341448973e-10 at index (12,) (up to 1e-11 allowed)
+
+tests/test_stage_cache.py:83: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_stage_cache.py::test_cached_vjp_all_parameters_and_zero_skip[targets0]
+FAILED tests/test_stage_cache.py::test_cached_vjp_all_parameters_and_zero_skip[targets2]
+2 failed, 5 passed in 13.71s

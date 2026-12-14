@@ -1,0 +1,61 @@
+.....F.                                                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_rejected_error_and_accepted_graphs_are_released _____________
+
+    def test_rejected_error_and_accepted_graphs_are_released():
+        if not torch.cuda.is_available():
+            pytest.skip("Actual CUDA BK required")
+        r = torch.logspace(-6, 3, 17, device="cuda", dtype=torch.float64)
+        n = torch.sigmoid(-2 + 0.4 * r.log()).requires_grad_()
+        cfg = replace(
+            BKConfig(), RPOINTS=16, MCINTPOINTS=32, SHARED_TRAIN_POINTS=32, SHARED_TRAIN_ROUNDS=0
+        )
+        trials, refs, flags = [], [], []
+        current = [-1]
+        original_trial, original_rhs = bk._stage_cache_trial, bk.derivative_components
+    
+        class Packed:
+            def __init__(self, tensor):
+                self.tensor = tensor.detach()  # Do not introduce hook reference cycles.
+    
+        def pack(t):
+            obj = Packed(t)
+            refs.append((current[0], weakref.ref(obj)))
+            return obj
+    
+        def trial(*a, **kw):
+            current[0] += 1
+            trials.append(current[0])
+            return original_trial(*a, **kw)
+    
+        def rhs(*a, **kw):
+            flags.append(torch.is_grad_enabled())
+            return original_rhs(*a, **kw)
+    
+        with (
+            patch.object(bk, "_stage_cache_trial", trial),
+            patch.object(bk, "derivative_components", rhs),
+        ):
+            with (
+                torch.autograd.graph.saved_tensors_hooks(pack, lambda p: p.tensor),
+                fp64_sampling_scope(),
+            ):
+                flow = bk.solve_bk_differentiable(
+                    r, n, cfg, 0.4, 7, method="adaptive", backward_mode="stage_cache"
+                )
+        gc.collect()
+        live = {i for i, ref in refs if ref() is not None}
+        assert flow.replay.rejected > 0
+        assert len(trials) == len(flow.replay.steps) + flow.replay.rejected
+>       assert len(live) == len(flow.replay.steps)  # All rejected local graphs freed.
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 28 == 27
+E        +  where 28 = len({-1, 2, 3, 4, 5, 6, ...})
+E        +  and   27 = len([AcceptedStep(y=0.0, h=0.0047635650068282315, epoch=0, output=False), AcceptedStep(y=0.0047635650068282315, h=0.004449...24007, epoch=0, output=False), AcceptedStep(y=0.02461615771438098, h=0.005907646243390456, epoch=0, output=False), ...])
+E        +    where [AcceptedStep(y=0.0, h=0.0047635650068282315, epoch=0, output=False), AcceptedStep(y=0.0047635650068282315, h=0.004449...24007, epoch=0, output=False), AcceptedStep(y=0.02461615771438098, h=0.005907646243390456, epoch=0, output=False), ...] = IntegrationReplay(method='adaptive', radial_order=8, angular_order=24, seed=7, maxy=0.4, config=BKConfig(NC=3.0, NF=3,... epoch=0, output=False), AcceptedStep(y=0.3674138318625273, h=0.032586168137472726, epoch=0, output=True)], rejected=2).steps
+E        +      where IntegrationReplay(method='adaptive', radial_order=8, angular_order=24, seed=7, maxy=0.4, config=BKConfig(NC=3.0, NF=3,... epoch=0, output=False), AcceptedStep(y=0.3674138318625273, h=0.032586168137472726, epoch=0, output=True)], rejected=2) = DifferentiableBKResult(r=tensor([1.0000e-06, 3.6517e-06, 1.3335e-05, 4.8697e-05, 1.7783e-04, 6.4938e-04,\n        2.371...epoch=0, output=False), AcceptedStep(y=0.3674138318625273, h=0.032586168137472726, epoch=0, output=True)], rejected=2)).replay
+
+tests/test_stage_cache.py:134: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_stage_cache.py::test_rejected_error_and_accepted_graphs_are_released
+1 failed, 6 passed in 14.88s

@@ -1,0 +1,24 @@
+FRESH ADAPTIVE FORWARD checkpoint
+FORWARD DONE checkpoint {'bk_forward_s': 113.65941066807136, 'filon_s': 0.07489085709676147, 'loss_s': 0.022934315958991647, 'rhs': 290, 'grad_rhs': 0, 'cache_frames': 0, 'peak_allocated_bytes': 3149775872, 'live_allocated_bytes': 3143917056}
+/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_stage_cache.py:264: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  assert all(float(v) == 0 for v in out.per_rapidity_positivity[1:])
+BACKWARD START Y2_real_five_target_loss/original
+BACKWARD DONE Y2_real_five_target_loss/original {'visited': 57, 'executed': 57, 'skipped': 0, 'rhs_recomputations': 228, 'k1_forward': 228, 'shared_forward': 228, 'k1_vjp': 228, 'shared_k2_kf_vjp': 228, 'total_backward_s': 209.2091226070188, 'bk_backward_s': 209.14735114597715, 'loss_filon_backward_s': 0.061771461041644216, 'peak_allocated_bytes': 3188842496, 'peak_reserved_bytes': 3204448256}
+BACKWARD START Y2_real_five_target_loss/zero_skip
+BACKWARD DONE Y2_real_five_target_loss/zero_skip {'visited': 57, 'executed': 17, 'skipped': 40, 'rhs_recomputations': 68, 'k1_forward': 68, 'shared_forward': 68, 'k1_vjp': 68, 'shared_k2_kf_vjp': 68, 'total_backward_s': 65.05894711613655, 'bk_backward_s': 65.02803760697134, 'loss_filon_backward_s': 0.030909509165212512, 'peak_allocated_bytes': 3188842496, 'peak_reserved_bytes': 3204448256}
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_stage_cache.py", line 343, in <module>
+    run(args.output)
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_stage_cache.py", line 281, in run
+    error = compare(reference[case], grads)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/benchmark_stage_cache.py", line 104, in compare
+    torch.testing.assert_close(a, b, rtol=1e-11, atol=1e-11)
+  File "/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/lib/python3.12/site-packages/torch/testing/_comparison.py", line 1689, in assert_close
+    raise error_metas[0].to_error(msg)
+AssertionError: Tensor-likes are not close!
+
+Mismatched elements: 21 / 571 (3.7%)
+Greatest absolute difference: 7.202238805348316e-10 at index (20,) (up to 1e-11 allowed)
+Greatest relative difference: 2.708301391909751e-10 at index (452,) (up to 1e-11 allowed)

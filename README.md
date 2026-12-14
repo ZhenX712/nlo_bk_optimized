@@ -209,6 +209,8 @@ CUDA 扩展仍在首次调用时针对本机编译。
 这不改变原 `acceptance_gate` 的状态。
 后续 [严格零伴随跳过](ZERO_ADJOINT_SKIPPING.md) 在同一轨迹上将实际重算的
 checkpoint 从 57 降至 17；保留全部五个目标谱约束，历史 benchmark 不覆盖。
+可选的 [RK stage cache](RK_STAGE_CACHING.md) 进一步复用 accepted forward 图，
+backward 不再重算 RHS；默认仍保留原 checkpoint 模式。
 
 ## Filon 与 NLO DIS Tensor 接口
 

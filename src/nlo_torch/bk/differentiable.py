@@ -189,6 +189,64 @@ class _RK2Checkpoint(torch.autograd.Function):
         return gradients[0],gradients[1] if coupling.requires_grad else None,None,None,None,None,None,None,None,None,None
 
 
+def _stage_cache_step(N, logc, advance):
+    """Build an isolated accepted-step graph without linking earlier stages."""
+    with torch.enable_grad():
+        state = N.detach().requires_grad_(True)
+        coupling = logc.detach().requires_grad_(logc.requires_grad)
+        value = advance(state, coupling)
+    return state, coupling, value
+
+
+def _stage_cache_trial(N, logc, h, rhs):
+    """Same five derivatives/order as _adaptive_trial; only four retain a graph.
+
+    The full-step error estimator uses the already computed first derivative,
+    under no_grad. Its RHS graph is never retained. A rejected trial's returned
+    cache is discarded by the controller before the next trial.
+    """
+    with torch.enable_grad():
+        state = N.detach().requires_grad_(True)
+        coupling = logc.detach().requires_grad_(logc.requires_grad)
+        first = rhs(state, coupling)
+        with torch.no_grad():
+            full = state + h * rhs(state + .5 * h * first, coupling)
+        half = state + .5 * h * rhs(state + .25 * h * first, coupling)
+        second = rhs(half, coupling)
+        value = half + .5 * h * rhs(half + .25 * h * second, coupling)
+    return full, value, (state, coupling, value)
+
+
+class _RK2StageCache(torch.autograd.Function):
+    """Accepted local graph, original analytic CUDA VJPs, no RHS recomputation.
+
+    Only save_for_backward owns the local graph, so the outer engine releases
+    it even on a zero-adjoint step. Inner retain_graph=True permits repeated
+    first-order VJPs when the caller retains the outer graph; it does not keep
+    a graph alive after its outer saved tensors have been freed.
+    """
+
+    @staticmethod
+    def forward(ctx, N, logc, cache):
+        ctx.save_for_backward(*cache)
+        # A distinct Tensor wrapper prevents overwriting the inner grad_fn.
+        return cache[2].detach()
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, seed):
+        state, coupling, value = ctx.saved_tensors
+        if _is_zero_adjoint(seed):
+            return (torch.zeros_like(state) if ctx.needs_input_grad[0] else None,
+                    torch.zeros_like(coupling) if ctx.needs_input_grad[1] else None, None)
+        variables = (state, coupling) if coupling.requires_grad else (state,)
+        with torch.enable_grad():
+            gradients = torch.autograd.grad(
+                value, variables, seed, retain_graph=True, create_graph=False)
+        return (gradients[0] if ctx.needs_input_grad[0] else None,
+                gradients[1] if ctx.needs_input_grad[1] else None, None)
+
+
 def _geometry(r,N,config,state,plan,y,host_c2):
     epoch = math.floor(y+1e-10)
     if epoch not in plan.epochs:
@@ -204,7 +262,7 @@ def _geometry(r,N,config,state,plan,y,host_c2):
 def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
                             method='fixed', step_size=None, checkpoint_steps=True,
                             replay=None, log_c2=None, radial_order=8, angular_order=24,
-                            progress_callback=None):
+                            progress_callback=None, backward_mode='checkpoint'):
     """Evolve a full-grid Tensor initial state without breaking its autograd graph.
 
     Returns FP64 r,y,N[y,r] plus an auditable IntegrationReplay. Pass replay to
@@ -214,6 +272,9 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
     accepted trajectories differentiate both half-steps. Checkpointing recomputes
     stages with nonzero cotangents, never truncates rapidity gradients, and never
     retrains a sampling grid. Strictly zero cotangents skip stage evaluation only.
+    backward_mode='stage_cache' instead retains accepted local stage graphs and
+    uses their analytic VJPs without RHS recomputation. Both modes skip exact-zero
+    adjoints. The legacy checkpoint_steps=False raw-graph path is unchanged.
     """
     _validate(r,N0,config,log_c2)
     if not r.is_cuda:
@@ -224,6 +285,11 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
         raise NotImplementedError('use fixed or adaptive RK2 in this interface')
     if method not in {'fixed','adaptive'}:
         raise ValueError('method must be fixed or adaptive')
+    if backward_mode not in {'checkpoint', 'stage_cache'}:
+        raise ValueError('backward_mode must be checkpoint or stage_cache')
+    if backward_mode == 'stage_cache' and not checkpoint_steps:
+        raise ValueError(
+            'stage_cache requires the custom discrete adjoint (checkpoint_steps=True)')
     h = config.DE_SOLVER_STEP if step_size is None else float(step_size)
     if h<=0 or not math.isfinite(h):
         raise ValueError('step_size must be finite and positive')
@@ -252,6 +318,9 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
     def apply_step(value,h,prepared):
         fn = lambda n,c: advance(n,c,h,prepared)
         if checkpoint_steps and torch.is_grad_enabled() and (value.requires_grad or logc.requires_grad):
+            if backward_mode == 'stage_cache':
+                cache = _stage_cache_step(value, logc, fn)
+                return _RK2StageCache.apply(value, logc, cache)
             return _RK2Checkpoint.apply(value,logc,r,prepared,config,h,radial_order,angular_order,method,host_c2,None)
         return fn(value,logc)
 
@@ -278,7 +347,15 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
                                 radial_order=radial_order,angular_order=angular_order,_host_c2=host_c2)[3]
                     return _adaptive_trial(value,step,rhs)
                 use_adjoint=checkpoint_steps and torch.is_grad_enabled() and (N.requires_grad or logc.requires_grad)
-                if use_adjoint:
+                use_cache = use_adjoint and backward_mode == 'stage_cache'
+                if use_cache:
+                    def cached_rhs(value, coupling):
+                        return derivative_components(
+                            r, value, config, prepared, log_c2=coupling,
+                            radial_order=radial_order, angular_order=angular_order,
+                            _host_c2=host_c2)[3]
+                    full, half, cache = _stage_cache_trial(N, logc, step, cached_rhs)
+                elif use_adjoint:
                     with torch.no_grad():
                         full,half=trial(N,logc)
                 else:
@@ -288,14 +365,22 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
                     tolerance = config.DE_SOLVER_ABSERR+config.DE_SOLVER_RELERR*half.abs()
                     ratio = float((error/tolerance).max())
                 if not math.isfinite(ratio):
+                    if use_cache:
+                        del cache, full, half
                     raise FloatingPointError(f'nonfinite RK2 error at y={y}')
                 if ratio>1:
                     plan.rejected+=1
                     h=step*max(.1,.9*ratio**(-1/3))
+                    if use_cache:
+                        del cache, full, half
                     continue
                 h=step*(5. if ratio==0 else min(5.,.9*ratio**(-1/3)))
-                N=(_RK2Checkpoint.apply(N,logc,r,prepared,config,step,radial_order,angular_order,method,host_c2,half)
-                   if use_adjoint else half)
+                if use_cache:
+                    N = _RK2StageCache.apply(N, logc, cache)
+                    del cache, full, half
+                else:
+                    N=(_RK2Checkpoint.apply(N,logc,r,prepared,config,step,radial_order,angular_order,method,host_c2,half)
+                       if use_adjoint else half)
             else:
                 N=apply_step(N,step,prepared)
             oldy,y=y,y+step
