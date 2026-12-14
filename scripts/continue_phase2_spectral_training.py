@@ -1,4 +1,4 @@
-"""Run-only continuation of the existing Phase4 optimizer; unchanged losses/guards."""
+"""Continue the existing Phase4 optimizer with explicit, versioned fit limits."""
 
 import argparse
 import copy
@@ -25,7 +25,18 @@ OUTPUT = SOURCE.parent / "phase4_from_phase2_continued"
 
 
 def save_state(
-    problem, source, layer, audit, metrics, updates, radius, path, archive, *, high=None
+    problem,
+    source,
+    layer,
+    audit,
+    metrics,
+    updates,
+    radius,
+    path,
+    archive,
+    *,
+    high=None,
+    source_checkpoint=None,
 ):
     decision = json.loads((archive / "decision.json").read_text())
     view = dict(
@@ -44,7 +55,7 @@ def save_state(
         high=high,
     )
     state.update(
-        source_checkpoint=str(SOURCE / "final.pt"),
+        source_checkpoint=str(source_checkpoint or SOURCE / "final.pt"),
         original_source_config=source["original_source_config"],
         spectral_constraint_config=source["spectral_constraint_config"],
         controller=dict(
@@ -58,6 +69,7 @@ def save_state(
         optimizer_note=(
             "Resumed stateless reduced-QP and saved controller; source archives unchanged"
         ),
+        fit_constraint_config=fit_limits(problem),
     )
     data = np.load(archive / "state.npz")
     full = np.load(archive / "full_spectra.npz")
@@ -69,6 +81,35 @@ def save_state(
     )
     torch.save(state, path)
     return state
+
+
+def fit_limits(problem):
+    return dict(
+        NC=problem.config["constraints"]["NC_chi2_limit"],
+        charm=problem.config["constraints"]["charm_chi2_limit"],
+        total=run.CAP,
+    )
+
+
+def fit_residuals(problem):
+    """The same three physical fit values used by cheap and final acceptance."""
+    _, total, nc, charm = problem.data()
+    limits = fit_limits(problem)
+    return torch.stack((nc - limits["NC"], charm - limits["charm"], total - limits["total"]))
+
+
+def initial_audit(problem):
+    audit = run.initial_audit(problem)
+    limits = fit_limits(problem)
+    audit.update(
+        fit_limits=limits,
+        fit_residuals={
+            "NC": audit["NC"] - limits["NC"],
+            "charm": audit["charm"] - limits["charm"],
+            "total": audit["original_loss"] - limits["total"],
+        },
+    )
+    return audit
 
 
 def cheap_reasons(audit):
@@ -84,9 +125,93 @@ def cheap_reasons(audit):
         reasons.append("original_loss_cap")
     if not audit.get("source_data_quality_pass", True):
         reasons.append("source_NC_or_charm_quality")
+    for key, value in audit.get("fit_residuals", {}).items():
+        if not np.isfinite(value) or value > 0:
+            reasons.append(f"{key}_fit_cap")
     if not audit["passed"] and not reasons:
         reasons.append("other_source_initial_guard")
     return reasons
+
+
+def stalled_c2_search(problem, layer, root, before, radius):
+    """Existing bounded three-trial scalar search, using unchanged six-slice guards."""
+    from phase4_alternating_scalars import next_adaptive_increment, set_scalars
+
+    parent = copy.deepcopy(problem.model.state_dict())
+    base_c = float(problem.model.log_c2)
+    base_s = float(problem.model.log_sigma0)
+    records = []
+    selected = None
+    for index in range(3):
+        if index < 2:
+            delta, reason = (0.001, 0.003)[index], "Existing initial scalar-search increments"
+        else:
+            view = [
+                dict(
+                    status="accepted_C2_block" if not r["reasons"] else r["status"],
+                    after={"joint_spectral_loss": r.get("after", {}).get("total_loss")},
+                )
+                for r in records
+            ]
+            delta, reason = next_adaptive_increment(view, (0.001, 0.003))
+        path = root / f"candidate_{index + 1:02d}"
+        path.mkdir(parents=True)
+        # Network weights stay frozen during scalar search. Rewriting equal
+        # weights would still invalidate a selected candidate's saved NN graph.
+        set_scalars(problem, base_c + delta, base_s)
+        started = time.perf_counter()
+        bound_pass = bool((problem.model.scalar_constraints() <= 0).all())
+        sigma = profile_sigma(problem, *map(float, problem.model.log_bounds[1]))
+        audit = initial_audit(problem)
+        reasons = cheap_reasons(audit)
+        if not bound_pass:
+            reasons.append("physical_scalar_bounds")
+        record = dict(
+            delta_log_c2=delta,
+            C2=float(problem.model.c2()),
+            sigma0=float(problem.model.sigma0()),
+            search_reason=reason,
+            initial=audit,
+            sigma_profile=sigma,
+            trust_radius=radius,
+            actual_parameter_norm=0.0,
+            C2_gradient_used=False,
+            BK_forward=not reasons,
+        )
+        if not reasons:
+            n = problem.model(problem.r)
+            out = layer(n)
+            old.sync()
+            after = run.save_point(path, problem, out, n, audit, layer)
+            reasons = run.rejection(before, after, audit)
+            record.update(after=after, coupling_binding=layer.bk._api.last_coupling_binding)
+            if not reasons and (
+                selected is None or after["total_loss"] < selected["metrics"]["total_loss"]
+            ):
+                selected = dict(
+                    prepared=(out, n),
+                    metrics=after,
+                    audit=audit,
+                    archive=path,
+                    state=copy.deepcopy(problem.model.state_dict()),
+                )
+            else:
+                del out, n
+                gc.collect()
+        record.update(
+            reasons=reasons,
+            status="rejected" if reasons else "accepted_C2_block",
+            seconds=time.perf_counter() - started,
+        )
+        records.append(record)
+        old.write(path / "decision.json", record)
+        old.write(root / "records.json", records)
+        print("C2_STALL_SEARCH", index + 1, record["C2"], record["status"], reasons, flush=True)
+    chosen = parent if selected is None else selected["state"]
+    set_scalars(problem, float(chosen["log_c2"]), float(chosen["log_sigma0"]))
+    for name, value in problem.net.state_dict().items():
+        assert torch.equal(value, parent["amplitude_network." + name])
+    return selected, records
 
 
 def main(args):
@@ -102,7 +227,8 @@ def main(args):
     from src.feasible import assign, project_direction, vector
 
     source = torch.load(args.checkpoint, map_location=problem.r.device, weights_only=False)
-    assert source["iteration"] == 31 and source["accepted"]
+    assert source["accepted"]
+    iteration0 = source["iteration"]
     assert source["controller"]["method"] == "existing reduced-QP"
     assert source["controller"]["metric"] == "network"
     assert not source["config"]["constraints"]["log_curvature"]["enabled"]
@@ -110,6 +236,10 @@ def main(args):
     assert "curve" not in source["calibration"] and "smoothness" not in source["calibration"]
     problem.model.load_state_dict(source["joint_state"], strict=True)
     problem.config = copy.deepcopy(source["config"])
+    prior_fit = fit_limits(problem)
+    if args.nc_limit is not None:
+        problem.config["constraints"]["NC_chi2_limit"] = args.nc_limit
+    assert problem.config["constraints"]["charm_chi2_limit"] == 3.0
     problem.model.log_c2.requires_grad_(False)
     problem.model.log_sigma0.requires_grad_(False)
     assert torch.equal(problem.model(problem.r).detach(), source["N0"])
@@ -121,13 +251,13 @@ def main(args):
     assert layer.smooth_certificate is None
     radius = float(source["controller"]["next_trust_radius"])
     params = list(problem.net.parameters())
-    initial_audit = run.initial_audit(problem)
-    assert initial_audit["passed"] and initial_audit["chi2_cap_pass"]
+    first_audit = initial_audit(problem)
+    assert first_audit["passed"] and first_audit["chi2_cap_pass"]
     meta = dict(
         source=str(args.checkpoint),
         source_sha256=old.sha(args.checkpoint),
-        source_commit="a6d3d7d",
-        source_iteration=31,
+        source_commit=args.source_commit,
+        source_iteration=iteration0,
         requested_effective_updates=args.updates,
         initial_C2=source["C2"],
         initial_sigma0=source["sigma0"],
@@ -135,7 +265,11 @@ def main(args):
         restored_next_radius=radius,
         original_optimizer_archives_preserved=True,
         optimizer="existing stateless reduced-QP",
-        loss_and_constraints_unchanged=True,
+        BK_loss_and_initial_constraints_unchanged=True,
+        prior_fit_limits=prior_fit,
+        fit_limits=fit_limits(problem),
+        explicit_three_fit_QP=args.explicit_fit_qp,
+        reused_checkpoint_gradient=args.reuse_checkpoint_gradient,
         smoothness_enabled=False,
         extra_phase3_curvature_required=False,
         MC=100000,
@@ -147,24 +281,88 @@ def main(args):
         source_high_archive=source["high_budget_archive"],
     )
     old.write(root / "input_provenance.json", meta)
-    torch.save(source, root / "source_iteration31.pt")
-    old.write(root / "initial_audit.json", initial_audit)
+    shutil.copy2(args.checkpoint, root / f"source_iteration{iteration0}.pt")
+    old.write(root / "active_config.json", problem.config)
+    old.write(root / "initial_audit.json", first_audit)
     old.write(root / "initial_objectives.json", source["metrics"])
     shutil.copy2(__file__, root / "executed_driver.py")
     history = []
     trials = []
     gradient_records = []
+    scalar_records = []
+    scalar_blocks = 0
     prepared = None
     metrics = copy.deepcopy(source["metrics"])
-    audit = initial_audit
+    audit = first_audit
     archive = Path(source["primary_archive"])
     stop = "twenty_effective_updates_completed"
-    for update in range(1, args.updates + 1):
-        path = root / f"update_{update:02d}"
+    while len(history) < args.updates:
+        update = len(history) + 1
+        suffix = "" if scalar_blocks == 0 else f"_c2_{scalar_blocks:02d}"
+        path = root / f"update_{update:02d}{suffix}"
         path.mkdir()
-        out, n, gradient = run.backward_point(problem, layer, path / "gradient", prepared)
+        reused = update == 1 and args.reuse_checkpoint_gradient and scalar_blocks == 0
+        if reused:
+            ref = source["gradient_reference"]
+            assert ref["gradient_iteration"] == iteration0
+            assert ref["timing"]["C2"] == source["C2"]
+            gfile = Path(ref["gradient_file"])
+            g = np.load(gfile)
+            assert list(g["parameter_names"]) == [
+                name for name, _ in problem.net.named_parameters()
+            ]
+            gradient = source["spectral_gradient"].clone()
+            original_gradient = source["original_gradient"].clone()
+            assert torch.equal(gradient, torch.as_tensor(g["spectral"], device=gradient.device))
+            assert torch.equal(
+                original_gradient, torch.as_tensor(g["original"], device=gradient.device)
+            )
+            torch.testing.assert_close(
+                problem.data()[1].detach(),
+                gradient.new_tensor(source["original_initial_audit"]["original_loss"]),
+                rtol=1e-12,
+                atol=1e-12,
+            )
+            saved_loss = layer.terms(source["spectra"])[0]
+            torch.testing.assert_close(
+                saved_loss, gradient.new_tensor(metrics["total_loss"]), rtol=1e-12, atol=1e-12
+            )
+            binfo = dict(
+                reused_from=ref,
+                forward_seconds=0.0,
+                backward_seconds=0.0,
+                original_norm=float(original_gradient.norm()),
+                spectral_norm=float(gradient.norm()),
+                peak_gpu_bytes=torch.cuda.max_memory_allocated(),
+                C2=source["C2"],
+            )
+            baseline = root / "start"
+            shutil.copytree(source["primary_archive"], baseline)
+            old.write(
+                root / "gradient_reuse.json",
+                dict(
+                    passed=True,
+                    source_checkpoint_sha256=meta["source_sha256"],
+                    exact_network=True,
+                    exact_N0=True,
+                    exact_C2=True,
+                    exact_grid=True,
+                    exact_calibration=True,
+                    exact_spectral_policy=True,
+                    changed_fit_limit_only=True,
+                    BK_forward=0,
+                    BK_backward=0,
+                ),
+            )
+            print("REUSED_MATCHED_GRADIENT", iteration0, float(gradient.norm()), flush=True)
+        else:
+            out, n, gradient = run.backward_point(problem, layer, path / "gradient", prepared)
+            gfile = path / "gradient/gradient.npz"
+            g = np.load(gfile)
+            original_gradient = torch.as_tensor(g["original"], device=gradient.device)
+            binfo = json.loads((path / "gradient/backward.json").read_text())
         prepared = None
-        if update == 1:
+        if update == 1 and not reused and scalar_blocks == 0:
             torch.testing.assert_close(
                 out.spectra.detach(), source["spectra"], rtol=1e-10, atol=1e-12
             )
@@ -175,14 +373,11 @@ def main(args):
                 atol=1e-12,
             )
             run.save_point(root / "start", problem, out, n, audit, layer)
-        gfile = path / "gradient/gradient.npz"
-        g = np.load(gfile)
-        original_gradient = torch.as_tensor(g["original"], device=gradient.device)
-        binfo = json.loads((path / "gradient/backward.json").read_text())
         gradient_records.append(
             dict(
                 update=update,
-                gradient_iteration=31 + len(history),
+                gradient_iteration=iteration0 + len(history),
+                reused=reused,
                 spectral_norm=float(gradient.norm()),
                 original_norm=float(original_gradient.norm()),
                 timing=binfo,
@@ -190,7 +385,8 @@ def main(args):
             )
         )
         old.write(root / "gradient_records.json", gradient_records)
-        del out, n
+        if not reused:
+            del out, n
         origin = vector(params).clone()
         parent_state = copy.deepcopy(problem.model.state_dict())
         parent_loss = audit["original_loss"]
@@ -207,7 +403,9 @@ def main(args):
                 values = [
                     problem.optimization_domain_constraints(),
                     strict.topk(32).values,
-                    (problem.data()[1] - run.CAP).reshape(1),
+                    fit_residuals(problem)
+                    if args.explicit_fit_qp
+                    else (problem.data()[1] - run.CAP).reshape(1),
                 ]
                 values += [x.flatten().topk(min(32, x.numel())).values for x in hard.values()]
                 return torch.cat(values)
@@ -225,11 +423,11 @@ def main(args):
             candidate.mkdir()
             assign(params, origin + direction)
             sigma = profile_sigma(problem, *map(float, problem.model.log_bounds[1]))
-            current_audit = run.initial_audit(problem)
+            current_audit = initial_audit(problem)
             record = dict(
                 update=update,
-                iteration=31 + len(history) + 1,
-                gradient_iteration=31 + len(history),
+                iteration=iteration0 + len(history) + 1,
+                gradient_iteration=iteration0 + len(history),
                 attempt=attempt + 1,
                 trust_radius=local_radius,
                 actual_parameter_norm=float(direction.norm()),
@@ -242,6 +440,7 @@ def main(args):
                 original_after=current_audit["original_loss"],
                 gradient_norm=float(gradient.norm()),
                 original_gradient_norm=float(original_gradient.norm()),
+                fit_QP_rows=["NC", "charm", "total"] if args.explicit_fit_qp else ["total"],
             )
             reasons = cheap_reasons(current_audit)
             if reasons:
@@ -310,6 +509,7 @@ def main(args):
                 radius,
                 root / "last.pt",
                 archive,
+                source_checkpoint=args.checkpoint,
             )
             if len(history) % 5 == 0:
                 folder = root / "checkpoints"
@@ -322,8 +522,9 @@ def main(args):
                     metrics,
                     len(history),
                     radius,
-                    folder / f"iteration_{31 + len(history):03d}.pt",
+                    folder / f"iteration_{iteration0 + len(history):03d}.pt",
                     archive,
+                    source_checkpoint=args.checkpoint,
                 )
             old.write(root / "history.json", history)
             old.write(
@@ -331,7 +532,7 @@ def main(args):
                 dict(
                     status="running_experimental",
                     accepted_updates=len(history),
-                    iteration=31 + len(history),
+                    iteration=iteration0 + len(history),
                     original_loss=audit["original_loss"],
                     spectral_loss=metrics["total_loss"],
                     next_radius=radius,
@@ -344,16 +545,30 @@ def main(args):
                 "of",
                 args.updates,
                 "iteration",
-                31 + len(history),
+                iteration0 + len(history),
                 flush=True,
             )
             break
         if not accepted:
             problem.model.load_state_dict(parent_state, strict=True)
+            if args.c2_on_stall and scalar_blocks == 0:
+                selected, scalar_records = stalled_c2_search(
+                    problem, layer, root / "C2_after_stall", metrics, radius
+                )
+                scalar_blocks += 1
+                if selected is not None:
+                    prepared = selected["prepared"]
+                    metrics, audit, archive = (
+                        selected["metrics"],
+                        selected["audit"],
+                        selected["archive"],
+                    )
+                    bk.bk_config = replace(bk.bk_config, C2=float(problem.model.c2()))
+                    continue
             stop = "four_consecutive_candidates_without_existing_componentwise_feasible_descent"
             break
     high = dict(executed=False, passed=False)
-    if history:
+    if history or any(not r["reasons"] for r in scalar_records):
         if prepared is not None:
             del prepared
         if "out" in locals():
@@ -372,6 +587,7 @@ def main(args):
         )
         hl = run.SixRapidityLoss(hb, problem)
         hl.calibration = copy.deepcopy(layer.calibration)
+        audit = initial_audit(problem)
         ft = time.perf_counter()
         with torch.no_grad():
             n = problem.model(problem.r)
@@ -400,6 +616,7 @@ def main(args):
             root / ("final.pt" if high["passed"] else "failed_high_budget_candidate.pt"),
             archive,
             high=high,
+            source_checkpoint=args.checkpoint,
         )
         state["high_budget_archive"] = str(root / "final_500000")
         torch.save(
@@ -411,18 +628,20 @@ def main(args):
             status="complete_experimental",
             accepted_updates=len(history),
             requested_updates=args.updates,
-            iteration=31 + len(history),
+            iteration=iteration0 + len(history),
             stop=stop,
             original_loss=audit["original_loss"],
             spectral_loss=metrics["total_loss"],
-            initial_original_loss=initial_audit["original_loss"],
+            initial_original_loss=first_audit["original_loss"],
             initial_metrics=source["metrics"],
             final_metrics=metrics,
             final_hard_audit=audit,
             high=high,
             BK_candidate_forwards=sum(r["BK_forward"] for r in trials),
-            initial_gradient_forward=1,
-            native_backwards=len(gradient_records),
+            C2_search_forwards=sum(r["BK_forward"] for r in scalar_records),
+            C2_search_blocks=scalar_blocks,
+            initial_gradient_forward=int(not args.reuse_checkpoint_gradient),
+            native_backwards=sum(not g["reused"] for g in gradient_records),
             final_high_forwards=int(high["executed"]),
             total_seconds=time.perf_counter() - start,
             C2=float(problem.model.c2().detach()),
@@ -443,6 +662,11 @@ if __name__ == "__main__":
     p.add_argument("--checkpoint", type=Path, default=SOURCE / "final.pt")
     p.add_argument("--output", type=Path, default=OUTPUT)
     p.add_argument("--updates", type=int, default=20)
+    p.add_argument("--source-commit", default="a6d3d7d")
+    p.add_argument("--nc-limit", type=float)
+    p.add_argument("--explicit-fit-qp", action="store_true")
+    p.add_argument("--reuse-checkpoint-gradient", action="store_true")
+    p.add_argument("--c2-on-stall", action="store_true")
     args = p.parse_args()
     try:
         main(args)
