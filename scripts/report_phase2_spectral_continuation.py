@@ -1,0 +1,365 @@
+"""Report the measured iteration31 continuation without numerical evaluations."""
+
+import argparse
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+import torch
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from continue_phase2_spectral_training import OUTPUT
+from report_phase2_spectral_restoration import signed_zoom
+from report_phase4_joint_scalars import plot
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def identical(a, b):
+    if isinstance(a, torch.Tensor):
+        return torch.equal(a, b)
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(identical(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(identical(x, y) for x, y in zip(a, b, strict=True))
+    return a == b
+
+
+def verify_archives(root, meta, history, grads):
+    """CPU-only checkpoint completeness; pack already-computed matching gradients."""
+    source = torch.load(root / "source_iteration31.pt", map_location="cpu", weights_only=False)
+    assert digest(Path(meta["source"])) == meta["source_sha256"]
+    checked = root / "checkpoint_verification.json"
+    if checked.exists():
+        records = load(checked)
+        assert all(digest(Path(r["checkpoint"])) == r["after_sha256"] for r in records)
+        return records
+    records = []
+    primals = {}
+    paths = [root / "last.pt", *sorted((root / "checkpoints").glob("*.pt"))]
+    paths += [
+        p for p in (root / "final.pt", root / "failed_high_budget_candidate.pt") if p.exists()
+    ]
+    for path in paths:
+        state = torch.load(path, map_location="cpu", weights_only=False)
+        iteration = state["iteration"]
+        if iteration in primals:
+            assert identical(state["joint_state"], primals[iteration])
+        else:
+            primals[iteration] = state["joint_state"]
+        assert identical(state["original_optimizers"], source["original_optimizers"])
+        assert identical(state["original_feasible_lbfgs"], source["original_feasible_lbfgs"])
+        assert identical(state["calibration"], source["calibration"])
+        assert torch.equal(state["r"], source["r"]) and torch.equal(state["k"], source["k"])
+        assert state["C2"] == source["C2"]
+        assert not state["config"]["constraints"]["log_curvature"]["enabled"]
+        entry = next(r for r in history if r["iteration"] == state["iteration"])
+        data = np.load(Path(entry["path"]) / "state.npz")
+        full = np.load(Path(entry["path"]) / "full_spectra.npz")
+        assert np.array_equal(state["N0"].numpy(), data["N0"])
+        assert np.array_equal(state["trajectory_N"].numpy(), data["NrY"])
+        assert np.array_equal(state["spectra"].numpy(), full["spectrum"])
+        assert state["N0"].dtype == state["spectra"].dtype == torch.float64
+        assert state["trajectory_N"].dtype == torch.float64
+        assert state["spectra"].shape == (6, 8002)
+        assert torch.equal(state["spectra_y"], torch.arange(0, 11, 2, dtype=torch.float64))
+        assert Path(state["primary_replay_path"]).exists()
+        matching = [g for g in grads if g["gradient_iteration"] == state["iteration"]]
+        before_sha = digest(path)
+        backup = root / "metadata_backups" / path.relative_to(root)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        if backup.exists():
+            raise FileExistsError("Preserve checkpoint archival enrichment")
+        shutil.copy2(path, backup)
+        state["controller"]["last_trust_radius"] = entry["trust_radius"]
+        state["spectral_constraint_config"] = source["spectral_constraint_config"]
+        state["experiment"] = "phase4_from_phase2_continued"
+        if matching:
+            point = matching[-1]
+            g = np.load(point["gradient_file"])
+            assert point["timing"]["C2"] == state["C2"]
+            names = ["amplitude_network." + name for name in g["parameter_names"]]
+            count = sum(state["joint_state"][name].numel() for name in names)
+            assert count == 15914
+            assert g["spectral"].shape == (count,)
+            assert all(
+                np.isfinite(g[key]).all() for key in ("spectral", "original", "N0_BK_and_Filon")
+            )
+            for name in names:
+                assert state["joint_state"][name].dtype == torch.float64
+                assert torch.equal(state["joint_state"][name], state["model_state"][name])
+            state.update(
+                spectral_gradient=torch.from_numpy(g["spectral"].copy()),
+                original_gradient=torch.from_numpy(g["original"].copy()),
+                N0_gradient=torch.from_numpy(g["N0_BK_and_Filon"].copy()),
+                gradient_reference=point,
+                gradient_note="Existing matched final-point gradient; no archival backward",
+            )
+        torch.save(state, path)
+        records.append(
+            dict(
+                checkpoint=str(path),
+                before_sha256=before_sha,
+                after_sha256=digest(path),
+                iteration=state["iteration"],
+                archived_optimizer_states_exact=True,
+                forward_tensors_exact=True,
+                C2_exact=True,
+                calibration_exact=True,
+                no_extra_curvature=True,
+                actual_last_radius=entry["trust_radius"],
+                matching_gradient_packed=bool(matching),
+                extra_forward=0,
+                extra_backward=0,
+                metadata_correction=(
+                    "Last-radius field copied its source value; corrected from measured decision. "
+                    "Next-radius control and all numerical values were already correct. "
+                    "Explicit unchanged spectral-policy metadata added."
+                ),
+            )
+        )
+    (root / "checkpoint_verification.json").write_text(json.dumps(records, indent=2) + "\n")
+    return records
+
+
+def report(root):
+    status = load(root / "status.json")
+    assert status["status"] == "complete_experimental"
+    meta = load(root / "input_provenance.json")
+    history = load(root / "history.json") if (root / "history.json").exists() else []
+    trials = load(root / "trials.json") if (root / "trials.json").exists() else []
+    grads = load(root / "gradient_records.json")
+    verified = verify_archives(root, meta, history, grads)
+    final_gradient = any(
+        r["iteration"] == status["iteration"] and r["matching_gradient_packed"] for r in verified
+    )
+    initial = load(root / "initial_audit.json")
+    before, after, high = status["initial_metrics"], status["final_metrics"], status["high"]
+    states = [before] + [r["after"] for r in history]
+    x = np.arange(31, 32 + len(history))
+    fit = [initial["original_loss"]] + [r["original_after"] for r in history]
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.5), layout="constrained")
+    axes[0].plot(x, fit, "o-", color="#2563eb", label="Original frozen-DIS loss")
+    ax2 = axes[0].twinx()
+    ax2.plot(x, [v["total_loss"] for v in states], "s-", color="#dc2626", label="BK loss")
+    axes[0].set_ylabel("Original loss", color="#2563eb")
+    ax2.set_ylabel("BK combined spectral loss", color="#dc2626")
+    for name, label in (("positivity_loss", "Positivity"), ("monotonicity_loss", "Strict")):
+        axes[1].plot(x, [v[name] for v in states], "o-", label=label)
+    axes[1].plot(
+        x,
+        [v["total_loss"] - v["positivity_loss"] - v["monotonicity_loss"] for v in states],
+        "o-",
+        label="Ordering (combined)",
+    )
+    for key in ("0_2", "2_4", "0_4"):
+        axes[2].plot(x, [v["ordering"][key]["loss"] for v in states], "o-", label=key)
+    for ax in axes:
+        ax.set_xlabel("Accepted checkpoint iteration")
+        ax.grid(alpha=0.2)
+    axes[1].legend()
+    axes[2].legend()
+    axes[1].set_ylabel("Fixed-calibration combined component")
+    axes[2].set_ylabel("Raw focused + window mean-square ordering loss")
+    fig.savefig(root / "loss_convergence.png", dpi=160)
+    plt.close(fig)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), layout="constrained")
+    for i, y in enumerate((0, 2, 4, 6, 8, 10)):
+        for ax, key in zip(axes, ("per_positivity", "per_monotonicity"), strict=True):
+            ax.plot(x, [v[key][i] for v in states], label=f"Y={y}")
+    for ax, title in zip(
+        axes, ("Raw positivity focused loss", "Raw strict focused loss"), strict=True
+    ):
+        ax.set(xlabel="Accepted checkpoint iteration", ylabel=title, yscale="symlog")
+        ax.grid(alpha=0.2)
+        ax.legend(ncol=2)
+    fig.savefig(root / "per_rapidity_loss_convergence.png", dpi=160)
+    plt.close(fig)
+    b = np.load(root / "start/full_spectra.npz")
+    a = np.load(Path(status["final_low_archive"]) / "full_spectra.npz")
+    comparisons = [(100000, before, after)]
+    spectra = [(100000, b, a)]
+    if high["executed"]:
+        comparisons.append((500000, high["before"], high["after"]))
+        spectra.append(
+            (
+                500000,
+                np.load(Path(meta["source_high_archive"]) / "full_spectra.npz"),
+                np.load(root / "final_500000/full_spectra.npz"),
+            )
+        )
+    for mc, b, a in spectra:
+        plot(root, b["spectrum"], a["spectrum"], b["k"], mc, "Continued final", "Iteration31")
+        signed_zoom(root, b["spectrum"], a["spectrum"], b["k"], mc)
+    lines = [
+        "# Phase4 iteration31 连续优化（experimental）",
+        "",
+        f"起点：a6d3d7d；`{meta['source']}`，SHA256 `{meta['source_sha256']}`。",
+        "完整恢复15914个网络参数、标量、静态Loss尺度及reduced-QP控制状态。"
+        "当前优化器是无动量的stateless reduced-QP；原L-BFGS状态原样归档，未冒充当前状态。",
+        f"固定C2={status['C2']:.16g}；sigma0按原模型在原[80,120]范围有界优化："
+        f"{meta['initial_sigma0']:.12g}→{status['sigma0']:.12g}。",
+        "",
+        f"实际有效更新 **{len(history)}/{status['requested_updates']}**，最终iteration"
+        f"{status['iteration']}；停止原因：`{status['stop']}`。",
+        f"原训练Loss **{fit[0]:.12g}→{fit[-1]:.12g}**；真实BK联合谱Loss "
+        f"**{before['total_loss']:.12g}→{after['total_loss']:.12g}**"
+        f"（下降{1 - after['total_loss'] / before['total_loss']:.3%}）。",
+        "",
+        "## 保持的定义与条件",
+        "",
+        "FP64、571径向节点、8002动量节点、MC100000/seed7、Ymax10、stage_cache及"
+        "exact-zero skipping不变。原floor=1e-12、严格递减margin=1e-4、归一化、"
+        "max+Top32、静态校准及排序窗口[2,11]的0→2/2→4/0→4零margin均不变。"
+        "Y0正性与严格递减仍保护；其他已满足排序受保护。",
+        "原训练Loss上限2.2999、源NC/charm质量、gamma上界/非增、small-r、"
+        "初态单调及输入域继续审计。未重新加入Phase3额外谱对数曲率，未添加平滑Loss。",
+        f"两Loss方向有冲突但仍通过已有拟合保护的有效步骤数："
+        f"{status['fitting_conflict_steps']}；未放宽任何拟合阈值。",
+        "",
+        "## 每次有效更新",
+        "",
+        "|iteration|原训练Loss|BK联合Loss|正性Loss|严格递减Loss|三个排序合计|"
+        "参数步长|梯度范数|预测下降|实际下降|sigma0|",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in history:
+        m = r["after"]
+        order = m["total_loss"] - m["positivity_loss"] - m["monotonicity_loss"]
+        sigma = np.exp(r["sigma_profile"]["chosen_log_sigma0"])
+        lines.append(
+            f"|{r['iteration']}|{r['original_after']:.10g}|{m['total_loss']:.10g}|"
+            f"{m['positivity_loss']:.8g}|{m['monotonicity_loss']:.8g}|{order:.8g}|"
+            f"{r['actual_parameter_norm']:.7g}|{r['gradient_norm']:.7g}|"
+            f"{r['predicted_decrease']:.7g}|{r['actual_decrease']:.7g}|{sigma:.10g}|"
+        )
+    lines += [
+        "",
+        "逐次三个排序项、各快度完整指标、gamma/初态审计、QP活跃行数与实际耗时见"
+        "`history.json`；全部失败与拒绝见`trials.json`，未删历史记录。",
+        "",
+        "## 最终真实谱指标",
+        "",
+        "|MC|Y|负谱前→后|floor前→后|回升前→后|严格递减违规前→后|平段前→后|",
+        "|---:|---:|---|---|---|---|---|",
+    ]
+    for mc, b, a in comparisons:
+        for i, y in enumerate((0, 2, 4, 6, 8, 10)):
+            cols = [
+                f"{b[key][i]}→{a[key][i]}"
+                for key in (
+                    "negative_count",
+                    "floor_violations",
+                    "rising_intervals",
+                    "strict_violations",
+                    "flat_intervals",
+                )
+            ]
+            lines.append(f"|{mc}|{y}|" + "|".join(cols) + "|")
+    lines += ["", "|MC|排序|Loss前→后|违规点前→后|log-k宽度前→后|", "|---:|---|---|---|---|"]
+    for mc, b, a in comparisons:
+        for key in ("0_2", "2_4", "0_4", "0_6", "0_8", "0_10"):
+            u, v = b["ordering"][key], a["ordering"][key]
+            lines.append(
+                f"|{mc}|{key}|{u['loss']:.8g}→{v['loss']:.8g}|"
+                f"{u['violations']}→{v['violations']}|"
+                f"{u['violation_width_logk']:.8g}→{v['violation_width_logk']:.8g}|"
+            )
+    rejected = [r for r in trials if r["reasons"]]
+    lines += ["", "## 计算、拒绝及恢复", ""]
+    for r in rejected:
+        lines.append(f"- update{r['update']}/attempt{r['attempt']}：{', '.join(r['reasons'])}。")
+    if rejected:
+        lines += [
+            "",
+            "|更新/候选|半径|原训练Loss|NC（≤2）|charm（≤3）|初态gamma/谱/域|运行BK|",
+            "|---|---:|---:|---:|---:|---|---|",
+        ]
+        for r in rejected:
+            q = r["initial"]
+            initial_ok = (
+                q["structure"]["gamma_conditions_pass"]
+                and q["input_domain"]["passed"]
+                and max(q["phase2_hard_residual_max"].values()) <= 0
+                and max(q["phase3_additional_residual_max"].values()) <= 0
+            )
+            lines.append(
+                f"|{r['update']}/{r['attempt']}|{r['trust_radius']:.8g}|"
+                f"{q['original_loss']:.12g}|{q['NC']:.12g}|{q['charm']:.12g}|"
+                f"{initial_ok}|{r['BK_forward']}|"
+            )
+        lines += [
+            "",
+            "实际阻塞来自已有拟合质量保护，未证实数值停滞或全局不存在可行方向。"
+            "原训练Loss也未能持续下降；未为完成20次而继续重复缩步或重设优化器。",
+        ]
+    backward_seconds = sum(r["timing"]["backward_seconds"] for r in grads)
+    lines += [
+        "",
+        f"主预算真实forward：当前起点1次＋候选{status['BK_candidate_forwards']}次；"
+        f"合并native backward {status['native_backwards']}次（每个梯度点一次）；"
+        f"最终500000复核{status['final_high_forwards']}次。",
+        f"native backward总计{backward_seconds:.3f}s；总耗时{status['total_seconds']:.3f}s；"
+        f"记录的最大峰值显存{max(r['timing']['peak_gpu_bytes'] for r in grads) / 2**30:.3f}GiB。",
+        "每次接受计算图复用于下一梯度点；没有为归档再执行backward。"
+        f"最终点已有匹配梯度：{final_gradient}；仅打包相同iteration已计算的梯度，"
+        "不把前一点梯度标为最终点梯度。完整梯度/运行时间见`gradient_records.json`与对应NPZ。",
+        f"最终500000改善/保护判据：{high['passed']}，原因：{high.get('reasons', [])}。"
+        "before复用iteration31完全相同预算和seed的轨迹；没有额外高预算扫描。",
+        "按每5次有效更新保存完整checkpoint，`last.pt`每次更新；"
+        "`final.pt`仅在最终高预算保护通过时产生。checkpoint保留原优化器归档、"
+        "reduced-QP控制状态、完整轨迹/谱及replay路径。",
+        f"本批未达到首个5次保存节点：{len(history) < 5}。"
+        "CPU归档复核见`checkpoint_verification.json`；补齐显式谱策略与实际最近半径元数据，"
+        "原checkpoint留备份，实际next-radius控制和数值结果均未改变。",
+        "",
+        "```bash",
+        "PYTHONPATH=src:.testdeps:scripts OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 \\",
+        "TORCH_CUDA_ARCH_LIST=12.0 CUBLAS_WORKSPACE_CONFIG=:4096:8 \\",
+        "/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/bin/python -u \\",
+        "  scripts/continue_phase2_spectral_training.py --updates 20",
+        "```",
+        "",
+        "## 限制",
+        "",
+        "仍存在的负谱、回升及排序违规如上表，未宣称全谱通过。原训练Loss来自原冻结DIS模型，"
+        "不是新计算真实HERA chi2。本轮无HERA重拟合、径向分析、核分解、"
+        "历史梯度全量验收或新平滑项。生产物理核、UV cut、积分、正式阈值和"
+        "历史acceptance_gate均未更改，历史严格梯度验收仍未通过。",
+        "",
+    ]
+    (root / "RUN_REPORT.md").write_text("\n".join(lines))
+    target = Path(__file__).resolve().parents[1] / "results/phase4_from_phase2_continued"
+    target.mkdir(parents=True, exist_ok=True)
+    for f in root.rglob("*"):
+        if f.is_file() and f.suffix in {".json", ".npz", ".png", ".log", ".txt", ".md", ".py"}:
+            p = target / f.relative_to(root)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, p)
+    manifest = {}
+    for f in sorted(root.rglob("*")):
+        if f.is_file() and f.name != "artifact_manifest.json":
+            with f.open("rb") as stream:
+                manifest[str(f.relative_to(root))] = dict(
+                    bytes=f.stat().st_size, sha256=hashlib.file_digest(stream, "sha256").hexdigest()
+                )
+    for p in (root, target):
+        (p / "artifact_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(target / "RUN_REPORT.md")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    report(parser.parse_args().output)
