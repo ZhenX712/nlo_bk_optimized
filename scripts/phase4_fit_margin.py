@@ -237,15 +237,29 @@ class CheapSearch:
         )
         return record, values
 
-    def attempt(self, metric, radius, safety, *, max_corrections=2):
+    def attempt(
+        self,
+        metric,
+        radius,
+        safety,
+        *,
+        max_corrections=2,
+        direction_gradient=None,
+        direction_objective="original_data_loss",
+    ):
         """Successive nonlinear relinearization; no retry along the same ray."""
         from src.feasible import assign
         from src.halfspace_projection import reduced_qp_projection
 
         base = self.best.clone()
         assign(self.parameters, base)
-        _, loss, _, _ = self.problem.data()
-        gradient = old.flatten(torch.autograd.grad(loss, self.parameters)).detach()
+        if direction_gradient is None:
+            _, loss, _, _ = self.problem.data()
+            gradient = old.flatten(torch.autograd.grad(loss, self.parameters)).detach()
+        else:
+            gradient = direction_gradient.detach().clone()
+            if gradient.shape != base.shape or not bool(torch.isfinite(gradient).all()):
+                raise ValueError("Invalid cheap direction gradient")
         raw = -metric.inverse_root(metric.inverse_root(gradient))
         proposal = raw * (radius / raw.norm())
         expansion, extra = base.clone(), []
@@ -299,7 +313,13 @@ class CheapSearch:
                 safety=safety,
                 correction=correction,
                 active_rows=len(active),
-                predicted_data_decrease=-float(gradient @ direction),
+                direction_objective=direction_objective,
+                predicted_objective_decrease=-float(gradient @ direction),
+                predicted_data_decrease=(
+                    -float(gradient @ direction)
+                    if direction_objective == "original_data_loss"
+                    else None
+                ),
                 predicted_constraint_maximum=float(predicted.max()),
                 predicted_curvature_maximum=max(
                     float(predicted[j])

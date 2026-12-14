@@ -1,5 +1,12 @@
 # FP64 differentiable NLO BK
 
+[自动拟合余量/C2循环](PHASE4_MARGIN_CYCLES.md) 从 iteration22 接续，
+复用廉价非线性审计和QP，新增原训练模型的C2上界方向，保持五个快度及零margin排序。
+实际完成5轮至iteration27；C2=0.8132827956，主预算谱Loss 7.59428→5.78001。
+唯一500k复核通过现有保护：Y10负谱353→329、回升163→138，仍有违规。
+实际运行记录、逐轮Loss/C2曲线和最终复核见
+[循环报告](results/phase4_margin_cycles/RUN_REPORT.md)。历史严格梯度gate保持未通过。
+
 [廉价网络拟合余量恢复](PHASE4_FIT_MARGIN.md) 从冻结网络续跑结果接续。
 13次廉价候选检查将固定C2下原Loss降至2.28209451，打开C2=0.77018246的新空间。
 仅1次主预算组合forward与1次500k复核通过；500k下Y10负谱373→353、回升183→163。
