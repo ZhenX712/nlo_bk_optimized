@@ -1,5 +1,11 @@
 # FP64 differentiable NLO BK
 
+[从phase2启动六快度约束](PHASE4_FROM_PHASE2.md)：实际恢复phase2/last.pt，
+约束Y=0/2/4/6/8/10，排序沿用0→2、2→4、0→4及[2,11]窗口。
+按用户指示移除phase3额外曲率条件。3次真实网络更新及最终500k复核均改善，
+但仍有负谱、回升和排序违规；平滑证书尚未完成。
+见[实际报告](results/phase4_from_phase2/RUN_REPORT.md)。
+
 [自动拟合余量/C2循环](PHASE4_MARGIN_CYCLES.md) 从 iteration22 接续，
 复用廉价非线性审计和QP，新增原训练模型的C2上界方向，保持五个快度及零margin排序。
 实际完成5轮至iteration27；C2=0.8132827956，主预算谱Loss 7.59428→5.78001。
