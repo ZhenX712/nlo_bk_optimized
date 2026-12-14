@@ -1,0 +1,12 @@
+import json,time,subprocess,sys
+from pathlib import Path
+p=Path(sys.argv[1]);pid=sys.argv[2]
+while Path('/proc/'+pid).exists(): time.sleep(10)
+status=json.loads((p/'status.json').read_text())
+if status['status']!='complete_experimental':
+ (p/'terminal_not_run.json').write_text(json.dumps(status,indent=2)+'\n')
+ raise SystemExit(1)
+with open(p/'terminal_gradient.log','w') as log:
+ result=subprocess.run([sys.executable,'-u','scripts/phase4_network_finetuning.py','--final-gradient'],stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)
+(p/'terminal_exit.json').write_text(json.dumps(dict(exit_code=result.returncode))+'\n')
+raise SystemExit(result.returncode)
