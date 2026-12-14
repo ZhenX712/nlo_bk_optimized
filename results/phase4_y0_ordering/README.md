@@ -1,8 +1,9 @@
-# Background experimental Phase4 Y0 ordering
+# Completed experimental Phase4 Y0 ordering
 
-See [interface, source-array checks and background run details](../../PHASE4_Y0_ORDERING.md).
+10 accepted updates, final network iteration 16; one final 500000/seed7 validation completed.
+Y2/4/6/8 positivity and strict decrease pass, while Y10 and the active orderings still fail.
+Read [final report](RUN_REPORT.md), [execution summary](execution_summary.json), and [experiment design](../../PHASE4_Y0_ORDERING.md).
 
-Live canonical output: /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_y0_ordering
+Full local checkpoints and replay: /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_y0_ordering
 
-The job is running; ten effective updates and final 500000 validation are not yet claimed.
-Read canonical status.json, RUN_REPORT.md, updates.csv and run.log. Final results will be exported here when the worker exits normally.
+Raw failed-unit-test log is preserved locally and as tests_initial.raw.log.gz; portable text whitespace is normalized.

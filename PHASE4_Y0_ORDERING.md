@@ -1,5 +1,11 @@
 # Background experimental Phase4: matched Filon Y0 ordering
 
+**Completed:** 10 effective updates, final network iteration 16, and the single
+500000/seed7 validation all finished normally. The process has exited. Y8 is
+now positive and strictly decreasing at both budgets; Y10 and the active
+ordering constraints still fail. See the completed results below and
+[reviewed final report](results/phase4_y0_ordering/RUN_REPORT.md).
+
 Source: `ec8bd20` and the actual completed
 `phase4_cross_rapidity/final.pt` network (iteration 6). This starts from that
 network and its SGD momentum, not an earlier archive. C2=0.6793682990014769,
@@ -147,6 +153,72 @@ export TORCH_CUDA_ARCH_LIST=12.0 CUBLAS_WORKSPACE_CONFIG=:4096:8
 python -u scripts/phase4_y0_ordering.py --updates 10
 ```
 
-The current instance is already running in the background. Do not launch a
-second instance against the same output; an exclusive lock and overwrite
-checks prevent conflicting writers.
+The detached instance has completed. Existing checkpoints and records remain
+in the canonical directory; do not overwrite this experiment.
+
+## Completed high-budget results
+
+The before and after 500000/seed7 replay configurations match exactly. Final
+validation forward took 228.435 s. No further evolution was run to review
+these results.
+
+| 500000 / seed7 | ec8bd20 source | Final iteration 16 |
+|---|---:|---:|
+| Primary BK loss | 17.810505417 | 12.408727749 |
+| Y8 negative/floor points | 299 | 0 |
+| Y8 rising/strict-decrease violations | 128 | 0 |
+| Y10 negative/floor points | 568 | 508 |
+| Y10 rising/strict-decrease violations | 375 | 316 |
+| Y0→Y2 ordering loss | 8.755205738 | 8.366775532 |
+| Y0→Y2 ordering violations | 657 | 647 |
+| Y2→Y4 ordering loss | 0.121004448 | 0.080728951 |
+| Y2→Y4 ordering violations | 1077 | 1037 |
+| Y0→Y4 ordering loss | 1.011833005 | 0.767450085 |
+| Y0→Y4 ordering violations | 861 | 757 |
+
+The primary loss decreases **30.54% at 100k** and **30.33% at 500k**. All
+five-target exact-flat counts stay zero; there were no pre-existing exact flats
+to repair. Y2/Y4/Y6/Y8 pass positivity and strict decrease on the full formal
+grid, while Y10 still fails. Y8 first passes at accepted update 9 under the
+main budget, and the final higher-budget evaluation confirms it.
+
+All three active ordering losses, maxima, mean-square violations and interval
+widths improve, but none is fully restored. Y0→Y2 improves only **4.44%** at
+high budget, versus **33.28%** for Y2→Y4 and **24.15%** for Y0→Y4. The
+already satisfied Y6/Y8/Y10-to-Y0 relations stay protected within [2,11]. The
+1% independent branch was correctly not triggered: zero-margin ordering is
+still infeasible. No positive-gap success is claimed.
+
+The original training loss rises **2.1919119254 → 2.2614702887**, below the
+unchanged **2.2999** cap, with remaining margin **0.0384297113**. Every accepted
+initial guard and the final 12001-point structure/gamma audit pass. C2, sigma0
+and their bound tensors are bitwise identical to the source. All 15914 neural
+parameter components change. This is not a claim of true HERA chi2 preservation.
+
+Actual work: **13 completed BK forwards**, **10 combined BK backwards**, one
+rejected dynamic candidate, no interruptions and no numerical-exception exit.
+The 13 forwards comprise one initial parent, eleven candidate evaluations
+(ten accepted) and the single final 500k check. Accepted candidate graphs were
+reused for subsequent backwards. The sum of measured update-to-decision wall
+times is **2333.7 s**, plus the final **228.4 s** forward; setup and closing I/O
+are additional. Peak allocated GPU memory is **4.405 GB**.
+
+Reviewed artifacts:
+
+- [Final report](results/phase4_y0_ordering/RUN_REPORT.md)
+- [Execution summary and hashes](results/phase4_y0_ordering/execution_summary.json)
+- [Full six-rapidity spectra](results/phase4_y0_ordering/full_spectra_before_after.png)
+- [Y0/Y2/Y4 local zoom](results/phase4_y0_ordering/Y0_Y2_Y4_zoom.png)
+- [Per-update metrics](results/phase4_y0_ordering/updates.csv)
+
+The complete final checkpoint is the canonical `phase4_y0_ordering/final.pt`.
+Full model/optimizer states, gradients at the update parents, replay and all
+candidate/rejection records are retained. Large .pt files stay local; portable
+results and their artifact manifest are saved in the repository. The original
+worker report is preserved separately; its conditional “pending” boilerplate
+has been replaced in the reviewed report with the actual completed status.
+
+The stop reason is **maximum_updates**, not full physical restoration or a
+certificate of stagnation. No solver changes, threshold relaxation, HERA fit,
+new training or historical gradient recheck were performed in this review.
+The historical acceptance_gate remains unpassed and unchanged.
