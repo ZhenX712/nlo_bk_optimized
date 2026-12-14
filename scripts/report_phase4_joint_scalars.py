@@ -19,11 +19,13 @@ def load(path):
     return json.loads(path.read_text())
 
 
-def plot(root, before, after, k, budget, after_label="joint final"):
+def plot(
+    root, before, after, k, budget, after_label="joint final", before_label="iteration16 / b14a280"
+):
     y = (0, 2, 4, 6, 8, 10)
     fig, axes = plt.subplots(2, 3, figsize=(15, 8), layout="constrained")
     for i, (ax, value) in enumerate(zip(axes.flat, y, strict=True)):
-        ax.plot(k, before[i], "--", label="iteration16 / b14a280")
+        ax.plot(k, before[i], "--", label=before_label)
         if after is not None:
             ax.plot(k, after[i], label=after_label)
         ax.set_xscale("log")

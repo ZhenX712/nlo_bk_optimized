@@ -1,0 +1,122 @@
+{
+  "weight": 0.05618782102047243,
+  "step_limit": 1.5625e-05,
+  "step_actual": 1.2745820459396571e-05,
+  "predicted_joint_decrease": 0.0019308139678346108,
+  "predicted_spectral_decrease": 0.053945662908528355,
+  "active_initial_rows": 10,
+  "status": "rejected_initial",
+  "initial": {
+    "passed": false,
+    "residual_max": {
+      "positive_Y0": -0.7692144259543722,
+      "strict_decrease_Y0": -0.5026190179115705,
+      "log_curvature_nonpositive_Y0": 0.007438170937927209,
+      "small_r_gamma_lower": -0.4618956325924529
+    },
+    "structure": {
+      "passed": true,
+      "definition": "0.5*d(log N)/d(log r)",
+      "r_range": [
+        1e-05,
+        1000.0
+      ],
+      "points": 513,
+      "N_min": 6.293297651544192e-12,
+      "N_max": 1.0,
+      "gamma_min": 4.3064065449777705e-50,
+      "gamma_max": 0.9780890428650172,
+      "gamma_cap": 1.0,
+      "maximum_dgamma_dlogr": -2.2071678596053206e-48,
+      "maximum_adjacent_gamma_increase": 0.0,
+      "analytic_autograd_max_difference": 1.8318679906315083e-15,
+      "gamma_conditions": {
+        "nonnegative": true,
+        "upper_bound": true,
+        "nonincreasing": true
+      },
+      "gamma_conditions_pass": true,
+      "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+      "finite_grid_validation": true,
+      "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+      "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+      "boundary_probe_r": [
+        1e-08,
+        1000000.0
+      ],
+      "small_r_probe_log_N": -39.36136207130402,
+      "large_r_probe_complement": 2.252704105870216e-205,
+      "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+      "architecture": "positive_adaptive_gamma_v1",
+      "integration": {
+        "IR_tail_integral_upper_bound": 0.0,
+        "IR_log_N_error_bound": 0.0,
+        "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+        "activation_beta": 0.059593133855195164,
+        "fixed_logit_curvature_constraint": false,
+        "UV_logit_minus_limit": 0.049609539065805563,
+        "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+        "asymptotic_gamma_power": 51.31564231507694,
+        "asymptotic_logit_intercept": -241.03630191249238,
+        "gamma_UV": 0.9867617161201986,
+        "quadrature_order": 16,
+        "panel_step": 0.125,
+        "log_r_interval": [
+          -24.0,
+          32.0
+        ]
+      }
+    },
+    "input_domain": {
+      "passed": true,
+      "max_abs_z": 2.6436281968632582,
+      "limit": 32.0,
+      "feature_support_padding_sigma": 1.0,
+      "max_support_excess": 0.0,
+      "models": {
+        "2": {
+          "max_abs_z": 2.6436281968632582,
+          "worst_feature": 454,
+          "worst_radius": 14.737406155825337,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "4": {
+          "max_abs_z": 2.6436281968632582,
+          "worst_feature": 454,
+          "worst_radius": 14.737406155825337,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "8": {
+          "max_abs_z": 2.6436281968632582,
+          "worst_feature": 454,
+          "worst_radius": 14.737406155825337,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "10": {
+          "max_abs_z": 2.6436281968632582,
+          "worst_feature": 454,
+          "worst_radius": 14.737406155825337,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        }
+      },
+      "scope": "Input screening only; does not certify BK surrogate accuracy"
+    },
+    "original_loss": 2.2784961899959133,
+    "NC": 2.2013938873851377,
+    "charm": 3.213672505533057,
+    "original_chi2_cap": 2.2999,
+    "chi2_cap_pass": true
+  }
+}

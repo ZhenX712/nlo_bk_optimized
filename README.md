@@ -1,5 +1,11 @@
 # FP64 differentiable NLO BK
 
+[C2 优先续跑](PHASE4_C2_PRIORITY.md) 从 iteration19 接续至 iteration21：
+两块共6次无梯度 C2 候选，联合谱 Loss 21.7667→14.0633，C2 贡献98.17%。
+网络仅2次更新通过，3–5次目标未完成；32个廉价候选触及原 Y0 曲率保护。
+唯一500k复核保持改善，但仍有 Y10 和排序违规，原严格验收状态未改变。
+见[完整结果与分块效率](results/phase4_c2_priority/RUN_REPORT.md)。
+
 [Phase4 分块交替精调](PHASE4_ALTERNATING_SCALARS.md) 从 iteration16 接续：
 最多3次无梯度 C2 候选、原范围内 sigma0 profiling，再固定标量完成3次网络更新至
 iteration19。最终 C2=0.6834567619188565，原训练 Loss=2.26594867<2.2999；

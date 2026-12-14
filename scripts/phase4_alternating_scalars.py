@@ -62,12 +62,12 @@ def legacy_from_joint(state):
     return result
 
 
-def portable_checkpoint(saved, source_format):
+def portable_checkpoint(saved, source_format, *, source_checkpoint=None):
     result = copy.deepcopy(saved)
     result["joint_state"] = result["model_state"]
     result["model_state"] = legacy_from_joint(result["joint_state"])
     result["format"] = source_format
-    result["source_checkpoint"] = str(SOURCE / "final.pt")
+    result["source_checkpoint"] = str(source_checkpoint or SOURCE / "final.pt")
     result["scalar_optimization"] = (
         "bounded forward-only C2; profiled sigma0; no coupling-gradient update"
     )
@@ -76,10 +76,36 @@ def portable_checkpoint(saved, source_format):
     return result
 
 
-def search(problem, layer, root, source, audit):
-    before = json.loads((ARCHIVE / "objectives.json").read_text())
-    archived = np.load(ARCHIVE / "full_spectra.npz")
-    n = problem.model(problem.r)
+def next_adaptive_increment(records, initial=(0.006, 0.012)):
+    """Third trial from actual acceptance/values; no numerical derivative."""
+    if len(records) != 2:
+        raise ValueError("Two initial candidate records required")
+    good = [r for r in records if r["status"] == "accepted_C2_block"]
+    if len(good) == 2 and (
+        records[1]["after"]["joint_spectral_loss"] < records[0]["after"]["joint_spectral_loss"]
+    ):
+        return 2 * initial[1], "Both pass and larger increment improves; expand once"
+    if not good:
+        return initial[0] / 2, "Both fail; bisect between feasible parent and first failure"
+    return sum(initial) / 2, "Bracket accepted/failing or nonimproving larger candidate"
+
+
+def search(
+    problem,
+    layer,
+    root,
+    source,
+    audit,
+    *,
+    archive=None,
+    initial_deltas=(0.001, 0.003),
+    adaptive=False,
+    baseline_prepared=None,
+):
+    archive = ARCHIVE if archive is None else Path(archive)
+    before = json.loads((archive / "objectives.json").read_text())
+    archived = np.load(archive / "full_spectra.npz")
+    n = problem.model(problem.r) if baseline_prepared is None else baseline_prepared[1]
     assert np.array_equal(n.detach().cpu().numpy(), archived["N0"])
     assert np.array_equal(layer.bk.k.cpu().numpy(), archived["k"])
     original_theta = {
@@ -99,15 +125,17 @@ def search(problem, layer, root, source, audit):
             initial=baseline_audit,
             sigma_profile=sig,
             **scalar_values(problem),
-            source_spectra=str(ARCHIVE),
+            source_spectra=str(archive),
             no_new_baseline_BK=True,
         ),
     )
     np.savez_compressed(root / "baseline_full_spectra.npz", **dict(archived))
     records, selected = [], None
-    deltas = [0.001, 0.003]
+    deltas = list(initial_deltas)
     for index in range(3):
-        if index == 2:
+        if index == 2 and adaptive:
+            delta, reason = next_adaptive_increment(records, tuple(deltas))
+        elif index == 2:
             accepted = [r for r in records if r["status"] == "accepted_C2_block"]
             if len(accepted) == 2:
                 delta = 0.006
@@ -199,7 +227,7 @@ def search(problem, layer, root, source, audit):
         assert torch.equal(value, original_theta[name])
     if selected is None:
         set_scalars(problem, base_c, base_s)
-        prepared = None
+        prepared = baseline_prepared
         choice = dict(
             status="no_C2_candidate_passed_original_C2_retained", **scalar_values(problem)
         )
