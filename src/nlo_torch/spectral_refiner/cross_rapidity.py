@@ -27,7 +27,17 @@ class CrossRapiditySpectralLoss(torch.nn.Module):
     separately. Static normalization and focused penalty are the existing ones.
     """
 
-    def __init__(self, k, *, window=(2.0, 11.0), rapidities=(2.0, 4.0), margin=0.0):
+    def __init__(
+        self,
+        k,
+        *,
+        window=(2.0, 11.0),
+        rapidities=(2.0, 4.0),
+        margin=0.0,
+        mean_square_weight=0.0,
+        relative_gap=0.0,
+        support=None,
+    ):
         super().__init__()
         if k.dtype != torch.float64 or k.ndim != 1 or len(k) < 2:
             raise ValueError("An FP64 momentum vector is required")
@@ -37,13 +47,25 @@ class CrossRapiditySpectralLoss(torch.nn.Module):
             raise ValueError("A finite positive ordered window is required")
         if not all(math.isfinite(v) for v in window):
             raise ValueError("Finite window required")
-        if len(rapidities) != 2 or not 0 < rapidities[0] < rapidities[1]:
-            raise ValueError("Two ordered positive rapidities required")
+        if len(rapidities) != 2 or not 0 <= rapidities[0] < rapidities[1]:
+            raise ValueError("Two ordered nonnegative rapidities required")
         if not all(math.isfinite(v) for v in rapidities):
             raise ValueError("Finite rapidities required")
         if not math.isfinite(margin) or margin < 0:
             raise ValueError("A finite nonnegative normalized margin is required")
+        if not math.isfinite(mean_square_weight) or mean_square_weight < 0:
+            raise ValueError("Nonnegative finite mean-square weight required")
+        if not math.isfinite(relative_gap) or relative_gap < 0:
+            raise ValueError("Nonnegative finite relative gap required")
         mask = (k >= window[0]) & (k <= window[1])
+        if support is not None:
+            if (
+                support.shape != k.shape
+                or support.dtype != torch.bool
+                or support.device != k.device
+            ):
+                raise ValueError("Support must be a boolean mask on the same momentum grid")
+            mask &= support
         if not bool(mask.any()):
             raise ValueError("No grid points in the declared window")
         self.register_buffer("k", k)
@@ -52,6 +74,8 @@ class CrossRapiditySpectralLoss(torch.nn.Module):
         self.window = tuple(float(v) for v in window)
         self.rapidities = tuple(float(v) for v in rapidities)
         self.margin = float(margin)
+        self.mean_square_weight = float(mean_square_weight)
+        self.relative_gap = float(relative_gap)
 
     def forward(self, spectra, y):
         if any(v.dtype != torch.float64 for v in (spectra, y, self.k, self.scale)):
@@ -64,22 +88,33 @@ class CrossRapiditySpectralLoss(torch.nn.Module):
         earlier, later = spectra.index_select(0, index).unbind(0)
         difference = later - earlier
         normalized = difference / self.scale
-        residual = self.margin - normalized[self.mask]
-        loss = focused(residual)
+        residual = (self.margin - normalized + self.relative_gap * earlier / self.scale)[self.mask]
+        focus = focused(residual)
+        mean_square = residual.relu().square().mean()
+        loss = focus + self.mean_square_weight * mean_square
         with torch.no_grad():
+            bad = torch.zeros_like(self.k)
+            bad[self.mask] = (residual > 0).to(self.k.dtype)
+            adjacency = (self.mask[:-1] & self.mask[1:]).to(self.k.dtype)
+            half = (bad[:-1] + bad[1:]) * 0.5 * adjacency
             metrics = dict(
                 loss=loss.detach(),
+                focused_loss=focus.detach(),
+                mean_square_violation=mean_square.detach(),
                 violations=(residual > 0).sum(),
                 maximum_violation=residual.relu().max(),
                 minimum_difference=difference[self.mask].min(),
                 minimum_normalized_difference=normalized[self.mask].min(),
                 integral_violation=torch.trapezoid(residual.relu(), self.k[self.mask].log()),
                 checked_points=self.mask.sum(),
+                violation_width_logk=(half * self.k.log().diff()).sum(),
+                violation_width_k=(half * self.k.diff()).sum(),
                 margin=self.margin,
+                relative_gap=self.relative_gap,
+                mean_square_weight=self.mean_square_weight,
                 window=self.window,
-                required_order="S(k,4) >= S(k,2)"
-                if self.rapidities == (2.0, 4.0)
-                else "later spectrum >= earlier spectrum",
+                required_order=f"S(k,{self.rapidities[1]:g}) >= "
+                f"{1 + self.relative_gap:g}*S(k,{self.rapidities[0]:g})",
                 experimental=True,
             )
         return CrossRapidityResult(loss, difference, normalized, residual, metrics)
