@@ -1,0 +1,72 @@
+captured masks 1 / 50
+captured masks 2 / 50
+captured masks 3 / 50
+captured masks 4 / 50
+captured masks 5 / 50
+captured masks 6 / 50
+captured masks 7 / 50
+captured masks 8 / 50
+captured masks 9 / 50
+captured masks 10 / 50
+captured masks 11 / 50
+captured masks 12 / 50
+captured masks 13 / 50
+captured masks 14 / 50
+captured masks 15 / 50
+captured masks 16 / 50
+captured masks 17 / 50
+captured masks 18 / 50
+captured masks 19 / 50
+captured masks 20 / 50
+captured masks 21 / 50
+captured masks 22 / 50
+captured masks 23 / 50
+captured masks 24 / 50
+captured masks 25 / 50
+captured masks 26 / 50
+captured masks 27 / 50
+captured masks 28 / 50
+captured masks 29 / 50
+captured masks 30 / 50
+captured masks 31 / 50
+captured masks 32 / 50
+captured masks 33 / 50
+captured masks 34 / 50
+captured masks 35 / 50
+captured masks 36 / 50
+captured masks 37 / 50
+captured masks 38 / 50
+captured masks 39 / 50
+captured masks 40 / 50
+captured masks 41 / 50
+captured masks 42 / 50
+captured masks 43 / 50
+captured masks 44 / 50
+captured masks 45 / 50
+captured masks 46 / 50
+captured masks 47 / 50
+captured masks 48 / 50
+captured masks 49 / 50
+captured masks 50 / 50
+FROZEN_COUPLING_SIGN 1e-05 1
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_coupling_branch_check.py", line 101, in <module>
+    run(a.output, a.epsilon)
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_coupling_branch_check.py", line 62, in run
+    values, changes = replay_stages(r, n, perturbed, folder, freeze_other=True)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/frozen_mask_diagnostics.py", line 126, in replay_stages
+    h=step.h;k=stage(n,'first')
+               ^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/frozen_mask_diagnostics.py", line 125, in stage
+    return diagnostic_rhs(r,value,plan.config,geo,record,freeze_other=freeze_other,nr=plan.radial_order,na=plan.angular_order)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/frozen_mask_diagnostics.py", line 66, in diagnostic_rhs
+    ln,ls=frozen_splines(n,baseline,config)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/src/nlo_torch/bk/frozen_mask_diagnostics.py", line 57, in frozen_splines
+    raise FloatingPointError('Frozen positive-log branch crossed log domain; smaller FD epsilon required')
+FloatingPointError: Frozen positive-log branch crossed log domain; smaller FD epsilon required

@@ -48,6 +48,9 @@ class IntegrationReplay:
     epochs: dict[int, FrozenEpoch] = field(default_factory=dict)
     steps: list[AcceptedStep] = field(default_factory=list)
     rejected: int = 0
+    # Metadata only: actual host coupling at which the fresh grid was adapted.
+    # Default preserves loading of historical replays made before this field.
+    adaptation_c2: float | None = None
 
     def to(self,device):
         """Move a saved replay without touching a trainable initial condition."""
@@ -62,6 +65,7 @@ class IntegrationReplay:
 
     def metadata(self):
         return dict(method=self.method, seed=self.seed, maxy=self.maxy,
+                    adaptation_c2=self.adaptation_c2,
                     radial_order=self.radial_order, angular_order=self.angular_order,
                     config={k: str(v) for k,v in asdict(self.config).items()},
                     steps=[asdict(s) for s in self.steps], rejected=self.rejected,
@@ -75,6 +79,7 @@ class DifferentiableBKResult:
     y: torch.Tensor
     N: torch.Tensor
     replay: IntegrationReplay
+    evaluated_c2: float | None = None
 
     def __iter__(self):
         return iter((self.r, self.y, self.N))
@@ -302,7 +307,8 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
     N = N0.clamp(0,1) if config.FORCE_POSITIVE_N else N0
     history,ys = [N],[0.]
     if replay is None:
-        plan = IntegrationReplay(method,radial_order,angular_order,seed,maxy,config,r.detach().clone())
+        plan = IntegrationReplay(method,radial_order,angular_order,seed,maxy,config,r.detach().clone(),
+                                 adaptation_c2=host_c2)
     else:
         plan = replay
         if plan.maxy!=maxy or plan.config!=config or not torch.equal(plan.r,r):
@@ -395,7 +401,7 @@ def solve_bk_differentiable(r, N0, config=BKConfig(), maxy=0.2, seed=0, *,
                 history.append(N)
                 ys.append(y)
                 next_output=min(next_output+config.DE_SOLVER_STEP,maxy)
-    return DifferentiableBKResult(r,r.new_tensor(ys),torch.stack(history),plan)
+    return DifferentiableBKResult(r,r.new_tensor(ys),torch.stack(history),plan,host_c2)
 
 
 __all__ = ['solve_bk_differentiable','derivative_components','rk2_step',

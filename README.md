@@ -1,5 +1,14 @@
 # FP64 differentiable NLO BK
 
+[Phase4 分块交替精调](PHASE4_ALTERNATING_SCALARS.md) 从 iteration16 接续：
+最多3次无梯度 C2 候选、原范围内 sigma0 profiling，再固定标量完成3次网络更新至
+iteration19。最终 C2=0.6834567619188565，原训练 Loss=2.26594867<2.2999；
+100k 下 Y10 负谱 505→495、回升316→306，唯一500k复核保持改善。
+全部初态条件和 Y2/4/6/8 保护保持，剩余违规未消除。
+见[实际结果与耗时](results/phase4_alternating_scalars/RUN_REPORT.md)。
+上层保留可训练 `log_c2`，但[此前方向验证失败](results/phase4_joint_scalars/RUN_REPORT.md)
+没有标记为通过，本轮不使用 C2 梯度更新；原 acceptance_gate 不变。
+
 [通用谱形修正器（experimental）](SPECTRAL_REFINER.md) 将真实 BK、原 Filon、
 物理振幅 B、约束 QP 与信赖域封装为完整 FP64 初态接口。第41步独立封存，
 正性、严格递减和平滑性实验分别记录；没有可靠恢复目标时不计有效更新。

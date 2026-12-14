@@ -158,6 +158,7 @@ class SpectralRefiner:
         target_rapidities=None,
         profile=False,
         backward_mode="checkpoint",
+        log_c2=None,
     ):
         """Direct differentiable NN output -> BK -> Filon. No amplitude detachment."""
         from dataclasses import replace
@@ -188,6 +189,13 @@ class SpectralRefiner:
                 method="adaptive",
                 replay=replay,
                 backward_mode=backward_mode,
+                log_c2=log_c2,
+            )
+            self.last_coupling_binding = dict(
+                evaluated_c2=flow.evaluated_c2,
+                adaptation_c2=flow.replay.adaptation_c2,
+                explicit_replay=replay is not None,
+                nominal_config_c2=bk.C2,
             )
             sync()
             bk_done = time.perf_counter()
