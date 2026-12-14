@@ -1,5 +1,11 @@
 # FP64 differentiable NLO BK
 
+[冻结网络的 C2 续跑](PHASE4_C2_FROZEN.md) 从 iteration21 接续，保持全部网络、
+optimizer、N0 不变。廉价拟合可行范围先行筛选，仅3次候选 BK forward 即选出
+C2=0.7508880209083632，原训练 Loss=2.2998997587，已接近2.2999上限。
+唯一500k复核中 Y10 负谱435→373、回升244→183；仍有违规。
+见[完整结果与局部方向检查](results/phase4_c2_frozen/RUN_REPORT.md)。
+
 [C2 优先续跑](PHASE4_C2_PRIORITY.md) 从 iteration19 接续至 iteration21：
 两块共6次无梯度 C2 候选，联合谱 Loss 21.7667→14.0633，C2 贡献98.17%。
 网络仅2次更新通过，3–5次目标未完成；32个廉价候选触及原 Y0 曲率保护。
