@@ -13,25 +13,25 @@ _____________ test_rejected_error_and_accepted_graphs_are_released _____________
         trials, refs, flags = [], [], []
         current = [-1]
         original_trial, original_rhs = bk._stage_cache_trial, bk.derivative_components
-    
+
         class Packed:
             def __init__(self, tensor):
                 self.tensor = tensor.detach()  # Do not introduce hook reference cycles.
-    
+
         def pack(t):
             obj = Packed(t)
             refs.append((current[0], weakref.ref(obj)))
             return obj
-    
+
         def trial(*a, **kw):
             current[0] += 1
             trials.append(current[0])
             return original_trial(*a, **kw)
-    
+
         def rhs(*a, **kw):
             flags.append(torch.is_grad_enabled())
             return original_rhs(*a, **kw)
-    
+
         with (
             patch.object(bk, "_stage_cache_trial", trial),
             patch.object(bk, "derivative_components", rhs),
