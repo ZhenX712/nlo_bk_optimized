@@ -6,6 +6,7 @@ adaptive decisions or candidate acceptance.
 """
 
 from .api import RefinerConfig, RefinerResult, SpectralRefiner, load_initial_state
+from .cross_rapidity import CrossRapiditySpectralLoss
 from .loss import BKSpectralLossResult, DifferentiableBKSpectralLoss
 from .objectives import classify_spectra, restoration_terms, smoothness_evidence
 
@@ -19,4 +20,5 @@ __all__ = [
     "smoothness_evidence",
     "DifferentiableBKSpectralLoss",
     "BKSpectralLossResult",
+    "CrossRapiditySpectralLoss",
 ]

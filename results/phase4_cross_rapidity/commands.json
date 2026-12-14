@@ -1,0 +1,40 @@
+{
+  "cwd": "/home/a/xie/nlo_bk_optimized_autograd",
+  "source_checkpoint": "/home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4/final.pt",
+  "initial": [
+    "python",
+    "-u",
+    "scripts/cross_rapidity_network_finetuning.py",
+    "--updates",
+    "3"
+  ],
+  "resume_candidate": [
+    "python",
+    "-u",
+    "scripts/cross_rapidity_network_finetuning.py",
+    "--updates",
+    "3",
+    "--resume-candidate",
+    "/home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_cross_rapidity/update_02/try_02"
+  ],
+  "resume_gradient": [
+    "python",
+    "-u",
+    "scripts/cross_rapidity_network_finetuning.py",
+    "--updates",
+    "3",
+    "--resume-saved-gradient",
+    "/home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_cross_rapidity/update_03"
+  ],
+  "plot": [
+    "python",
+    "scripts/plot_cross_rapidity_results.py"
+  ],
+  "environment": {
+    "PYTHONPATH": "src:.testdeps:scripts",
+    "TORCH_CUDA_ARCH_LIST": "12.0",
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "2"
+  }
+}
