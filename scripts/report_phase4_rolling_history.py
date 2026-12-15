@@ -12,7 +12,7 @@ import torch
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from phase4_rolling_history import OUT, START, ex, load, old, read, run
+from phase4_rolling_history import OUT, START, checked_binding, ex, load, old, read, run
 from report_phase4_joint_scalars import plot
 
 
@@ -109,7 +109,10 @@ def verify(root, src, history, trials, gradients, status):
         assert not run.rejection(m, row["after"], row["initial"])
         assert row["initial"]["NC"] <= 2.3 and row["initial"]["charm"] <= 3.0
         assert row["initial"]["original_loss"] <= 2.2999
-        assert row["coupling_binding"]["adaptation_c2"] == row["C2"]
+        folder = Path(row["path"])
+        log_c2 = load(folder / "projection/provisional.pt")["joint_state"]["log_c2"]
+        binding = checked_binding(row["coupling_binding"], log_c2, row["C2"])
+        assert read(folder / "replay.json")["adaptation_c2"] == binding["adaptation_c2"]
         assert (
             row["history_iterations"]
             == list(range(START + i - row["window_length"] - 1, START + i))
@@ -152,6 +155,8 @@ def report(root):
     ]
     high = read(root / "high_budget_validation.json")
     verify(root, src, history, trials, grads, status)
+    final = load(root / "last.pt") if history else src
+    checked_binding(high["coupling_binding"], final["joint_state"]["log_c2"], final["C2"])
     before = src["metrics"]
     last = history[-1]["after"] if history else before
     rows = []

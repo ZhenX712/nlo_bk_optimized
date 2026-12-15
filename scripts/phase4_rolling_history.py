@@ -87,6 +87,28 @@ def secant(window, length=5):
     return (w[-1][1] - w[0][1]) / length
 
 
+def checked_binding(binding, log_c2, model_c2):
+    """Check each side of a fresh forward against its own exact FP64 exp."""
+    log_c2, model_c2 = float(log_c2), float(model_c2)
+    host = math.exp(log_c2)  # solve_bk_differentiable's scalar with explicit log_c2
+    if (
+        binding["explicit_replay"] is not False
+        or binding["nominal_config_c2"] != model_c2
+        or binding["evaluated_c2"] != host
+        or binding["adaptation_c2"] != host
+        or binding.get("log_c2", log_c2) != log_c2
+        or not (0 < host < math.inf and 0 < model_c2 < math.inf)
+        or model_c2 not in (host, math.nextafter(host, model_c2))
+    ):
+        raise ValueError(f"Inconsistent C2 binding: {binding}, {log_c2=}, {model_c2=}, {host=}")
+    return dict(
+        binding,
+        log_c2=log_c2,
+        model_c2=model_c2,
+        host_minus_model_ulp=(host - model_c2) / math.ulp(host),
+    )
+
+
 def verify_state(problem, directory, c2, sigma):
     with np.load(directory / "state.npz") as arrays:
         assert np.array_equal(problem.model(problem.r).detach().cpu().numpy(), arrays["N0"])
@@ -95,7 +117,8 @@ def verify_state(problem, directory, c2, sigma):
         assert np.array_equal(problem.r.cpu().numpy(), arrays["r"])
     rep = read(directory / "replay.json")
     assert rep["seed"] == 7 and rep["maxy"] == 10 and rep["method"] == "adaptive"
-    assert rep["adaptation_c2"] == c2 and int(rep["config"]["MCINTPOINTS"]) == 100000
+    assert rep["adaptation_c2"] == math.exp(float(problem.model.log_c2))
+    assert float(rep["config"]["C2"]) == c2 and int(rep["config"]["MCINTPOINTS"]) == 100000
 
 
 def archive_probe(root, problem, bk):
@@ -402,8 +425,74 @@ def save_point(root, problem, source, layer, record, count, window, control, hig
     return state
 
 
-def run_experiment(root, updates):
-    start = time.perf_counter()
+def saved_projection(folder, parent, step):
+    """Recover the interrupted first history proposal only if its secant still matches."""
+    d = folder / "projection"
+    saved = load(d / "provisional.pt", step.device)
+    state, record = saved["joint_state"], read(d / "cheap.json")
+    if (
+        not torch.equal(saved["proposed_direction"], step[:-2])
+        or not torch.equal(state["log_c2"], parent["log_c2"] + step[-2])
+        or record["delta_log_c2"] != float(step[-2])
+        or record["fit_safety_margin"] != MARGIN
+        or record["reasons"]
+    ):
+        raise ValueError("Saved projection does not match the rolling proposal")
+    record.update(
+        proposed_log_sigma0=float(parent["log_sigma0"] + step[-1]),
+        delta_log_sigma0=float(state["log_sigma0"] - parent["log_sigma0"]),
+    )
+    return dict(record=record, state=state, correction=saved["corrected_direction"])
+
+
+@torch.no_grad()
+def saved_forward(folder, problem, layer, audit, record):
+    """Verify the archived flow, Filon transforms and metrics without another BK call."""
+    from nlo_torch.spectral_refiner.api import fp64_sampling_scope, rapidity_indices
+    from nlo_torch.spectral_refiner.backend import objective
+
+    bk = layer.bk
+    verify_state(problem, folder, record["C2"], record["sigma0"])
+    ev = read(folder / "evaluation.json")
+    rep = load(folder / "replay.pt")
+    assert ev["initial"] == old.jsonable(audit)
+    assert rep.config == bk.bk_config and torch.equal(rep.r, problem.r.cpu())
+    assert json.loads(json.dumps(rep.metadata())) == read(folder / "replay.json")
+    # The interrupted driver saved the replay before recording last_coupling_binding.
+    # In a fresh solve both evaluated_c2 and adaptation_c2 are the same host scalar.
+    logc = float(problem.model.log_c2)
+    raw = folder / "coupling_binding.json"
+    if raw.exists():
+        binding = read(raw)
+    else:
+        binding = dict(
+            evaluated_c2=math.exp(logc),
+            adaptation_c2=rep.adaptation_c2,
+            nominal_config_c2=rep.config.C2,
+            explicit_replay=False,
+            source="reconstructed_from_fresh_replay_and_log_c2",
+        )
+    checked_binding(binding, logc, record["C2"])
+    with np.load(folder / "state.npz") as a, np.load(folder / "full_spectra.npz") as full:
+        assert all(np.array_equal(a[k], full[k]) for k in ("r", "k", "N0", "y", "spectrum"))
+        assert np.array_equal(a["k"], bk.k.cpu().numpy()) and np.array_equal(a["y"], run.Y)
+        assert np.isfinite(a["NrY"]).all() and np.array_equal(a["NrY"][0], a["N0"])
+        states = problem.r.new_tensor(a["NrY"])
+        indices = rapidity_indices(problem.r.new_tensor(a["flow_y"]), bk.targets)
+        with fp64_sampling_scope():
+            evolved = objective(bk._api).spectra(states.index_select(0, indices))
+        s = torch.cat((run.ordering.initial_filon(bk, states[0])[None], evolved))
+        assert torch.isfinite(s).all() and np.array_equal(s.cpu().numpy(), a["spectrum"])
+    after = read(folder / "objectives.json")
+    assert after["calibration"] == old.jsonable(layer.calibration)
+    assert all(after[k] == v for k, v in run.spectrum_metrics(s, bk.k).items())
+    keys = ("total_loss", "positivity_loss", "monotonicity_loss")
+    assert [float(x) for x in layer.terms(s)[:3]] == [after[k] for k in keys]
+    return after, binding, ev["timing"]
+
+
+def run_experiment(root, updates, resume=None):
+    start = time.perf_counter() - (resume["prior_seconds"] if resume else 0)
     old.write(root / "status.json", dict(status="initializing", pid=os.getpid(), requested=updates))
     problem, bk, _, _ = run.setup()
     if not (root / "source_iteration79.pt").exists():
@@ -411,20 +500,40 @@ def run_experiment(root, updates):
     meta = read(root / "input_provenance.json")
     assert old.sha(root / "source_iteration79.pt") == meta["sha256"]
     source = load(root / "source_iteration79.pt", problem.r.device)
-    layer = configure(problem, bk, source)
     assert source["accepted_primary"] and source["iteration"] == START
     assert source["spectral_gradient"] is None
-    window = source["rolling_window"]
+    names = ("trials", "history", "gradients")
+    if resume:
+        trials, history, grads = [read(root / f"{name}.json") for name in names]
+        current = load(root / "last.pt", problem.r.device)
+        assert current["accepted_primary"] and current["iteration"] == START + len(history)
+        assert current["metrics"] == history[-1]["after"]
+        assert [r["path"] for r in trials if r["accepted"]] == [r["path"] for r in history]
+        assert ex.identical(current["calibration"], source["calibration"])
+        assert current["config"] == source["config"]
+    else:
+        trials, history, grads = [], [], []
+        for name in names:
+            old.write(root / f"{name}.json", [])
+        current = source
+    layer = configure(problem, bk, current)
+    window = current["rolling_window"]
     assert torch.equal(window[-1][1], joint(problem))
-    radius = float(source["controller"]["next_trust_radius"])
-    alpha, width = 2.0, 5
-    metrics = source["metrics"]
+    assert window[-1][0] == current["iteration"]
+    control = current["rolling_controller"]
+    radius = float(control.get("radius", current["controller"]["next_trust_radius"]))
+    alpha, width = control["multiplier"], control["length"]
+    metrics = current["metrics"]
     prepared = None
-    trials, history, grads = [], [], []
-    for name in ("trials", "history", "gradients"):
-        old.write(root / f"{name}.json", [])
     stop = "budget_reached"
-    print("START", START, metrics["total_loss"], "goal", START + updates, flush=True)
+    print(
+        "RESUME" if resume else "START",
+        current["iteration"],
+        metrics["total_loss"],
+        "goal",
+        START + updates,
+        flush=True,
+    )
 
     def status(phase, **extra):
         data = stats(trials, grads, history, time.perf_counter() - start)
@@ -442,10 +551,10 @@ def run_experiment(root, updates):
             ),
         )
 
-    for u in range(1, updates + 1):
-        tick = time.perf_counter()
+    for u in range(len(history) + 1, updates + 1):
+        tick = time.perf_counter() - (resume["step_seconds"] if resume else 0)
         path = root / f"update_{u:02d}"
-        path.mkdir()
+        path.mkdir(exist_ok=bool(resume))
         accepted_model = problem.model
         parent = copy.deepcopy(accepted_model.state_dict())
         work = copy.deepcopy(accepted_model)
@@ -491,10 +600,14 @@ def run_experiment(root, updates):
         for family, mult, nwin, step in proposals():
             attempt += 1
             folder = path / f"candidate_{attempt:02d}"
-            folder.mkdir()
+            folder.mkdir(exist_ok=bool(resume))
             problem.model.load_state_dict(parent)
             try:
-                spec = propose(problem, parent, step, folder / "projection", radius)
+                if resume:
+                    assert family == "history" and attempt == 1 and folder == resume["folder"]
+                    spec = saved_projection(folder, parent, step)
+                else:
+                    spec = propose(problem, parent, step, folder / "projection", radius)
             except (RuntimeError, FloatingPointError) as exc:
                 if "QP" not in str(exc):
                     raise
@@ -525,11 +638,15 @@ def run_experiment(root, updates):
                 v = joint(problem)
                 if any(torch.equal(v, other) for other in seen):
                     r["reasons"].append("duplicate_candidate")
+            if resume and (
+                r["reasons"] or not torch.equal(v[:-2] - window[-1][1][:-2], spec["correction"])
+            ):
+                raise ValueError("Interrupted proposal failed the original preflight")
             if not r["reasons"]:
                 seen.append(v)
                 bk.bk_config = replace(bk.bk_config, C2=r["C2"])
                 status(
-                    "candidate_forward",
+                    "verifying_saved_forward" if resume else "candidate_forward",
                     family=family,
                     attempt=attempt,
                     multiplier=mult,
@@ -537,7 +654,7 @@ def run_experiment(root, updates):
                     original_loss=audit["original_loss"],
                 )
                 print(
-                    "FORWARD",
+                    "VERIFY_SAVED_FORWARD" if resume else "FORWARD",
                     u,
                     attempt,
                     family,
@@ -548,15 +665,30 @@ def run_experiment(root, updates):
                     audit["charm"],
                     flush=True,
                 )
-                ft = time.perf_counter()
-                n = problem.model(problem.r)
-                out = layer(n)
-                old.sync()
-                elapsed = time.perf_counter() - ft
-                after = run.save_point(folder, problem, out, n, audit, layer)
-                binding = bk._api.last_coupling_binding
-                assert binding["evaluated_c2"] == binding["adaptation_c2"] == r["C2"]
-                assert torch.isfinite(out.spectra).all() and math.isfinite(after["total_loss"])
+                if resume:
+                    after, binding, timing = saved_forward(folder, problem, layer, audit, r)
+                    elapsed = sum(timing.values())
+                    r.update(
+                        recovered_forward=True,
+                        timing_source="saved component timings",
+                        peak_gpu_bytes=None,
+                    )
+                    out = n = None  # no live autograd graph across processes
+                    resume = None
+                else:
+                    ft = time.perf_counter()
+                    n = problem.model(problem.r)
+                    out = layer(n)
+                    old.sync()
+                    elapsed = time.perf_counter() - ft
+                    after = run.save_point(folder, problem, out, n, audit, layer)
+                    binding = bk._api.last_coupling_binding
+                    assert torch.isfinite(out.spectra).all()
+                    r["peak_gpu_bytes"] = torch.cuda.max_memory_allocated()
+                old.write(folder / "coupling_binding.json", binding)
+                assert float(problem.model.c2()) == r["C2"]
+                binding = checked_binding(binding, problem.model.log_c2, r["C2"])
+                assert math.isfinite(after["total_loss"])
                 reasons = run.rejection(metrics, after, audit)
                 r.update(
                     BK_forward=True,
@@ -567,11 +699,10 @@ def run_experiment(root, updates):
                     reasons=reasons,
                     accepted=not reasons,
                     actual_decrease=metrics["total_loss"] - after["total_loss"],
-                    peak_gpu_bytes=torch.cuda.max_memory_allocated(),
                 )
                 if reasons:
                     dynamic_rejects += 1
-                else:
+                elif out is not None:
                     good = (out, n)
                 del out, n
             r.update(
@@ -593,9 +724,9 @@ def run_experiment(root, updates):
                 r["reasons"],
                 flush=True,
             )
-            if good:
+            if r["accepted"]:
                 break
-        if not good:
+        if not r["accepted"]:
             bind(problem, accepted_model)
             stop = "no_candidate_passed_rolling_and_gradient_search"
             break
@@ -667,7 +798,9 @@ def finish(root, problem, bk, source, layer, history, window, meta, performance,
         reference=high_reference["high_budget_archive"],
         reference_iteration=78,
         seconds=time.perf_counter() - ft,
-        coupling_binding=hbk._api.last_coupling_binding,
+        coupling_binding=checked_binding(
+            hbk._api.last_coupling_binding, problem.model.log_c2, problem.model.c2()
+        ),
     )
     old.write(root / "high_budget_validation.json", high)
     record = history[-1] if history else read(root / "start/decision.json")
@@ -709,17 +842,64 @@ def finish(root, problem, bk, source, layer, history, window, meta, performance,
     print("FINISHED", summary["iteration"], stop, high["passed"], flush=True)
 
 
+def prepare_resume(root, updates):
+    """Only resume an undecided first history forward, never rerun a high-budget check."""
+    process = read(root / "process.json")
+    status = read(root / "status.json")
+    failure = read(root / "failure.json")
+    count = len(read(root / "history.json"))
+    folder = root / f"update_{count + 1:02d}" / "candidate_01"
+    if (
+        not 0 < count < updates
+        or process["requested"] != updates
+        or not failure["saved_last"]
+        or (root / "high_started.json").exists()
+        or status["status"] != "candidate_forward"
+        or status["family"] != "history"
+        or status["attempt"] != 1
+        or status["iteration"] != START + count
+        or (folder / "decision.json").exists()
+        or not (folder / "full_spectra.npz").is_file()
+        or any(t["iteration"] > START + count for t in read(root / "trials.json"))
+    ):
+        raise ValueError("Expected an interrupted first history trial with a saved forward")
+    backup = root / "interruptions" / str(process["pid"])
+    backup.mkdir(parents=True)
+    for name in (
+        "process.json",
+        "status.json",
+        "last.pt",
+        "run.log",
+        "executed_driver.py",
+        "trials.json",
+        "history.json",
+        "gradients.json",
+        "run.sh",
+    ):
+        shutil.copy2(root / name, backup / name)
+    for name in ("failure.json", "failure.txt", "service_failure.log"):
+        if (root / name).exists():
+            (root / name).rename(backup / name)
+    prior = process.get("prior_seconds", 0) + failure["at"] - process["started_epoch"]
+    partial = failure["at"] - (root / f"update_{count:02d}/accepted.json").stat().st_mtime
+    return dict(folder=folder, backup=str(backup), prior_seconds=prior, step_seconds=partial)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUT)
     parser.add_argument("--updates", type=int, default=30)
+    parser.add_argument("--resume-saved-forward", action="store_true")
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(exist_ok=True, parents=True)
     lock = (root / "run.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    if (root / "process.json").exists() or (root / "high_started.json").exists():
+    if (root / "high_started.json").exists() or (
+        (root / "process.json").exists() and not args.resume_saved_forward
+    ):
         raise FileExistsError("Existing run already owns this archive")
+    resume = prepare_resume(root, args.updates) if args.resume_saved_forward else None
     old.write(
         root / "process.json",
         dict(
@@ -727,11 +907,13 @@ def main():
             requested=args.updates,
             started_epoch=time.time(),
             driver_sha=old.sha(__file__),
+            prior_seconds=resume["prior_seconds"] if resume else 0,
+            resumed_from=resume["backup"] if resume else None,
         ),
     )
     shutil.copy2(__file__, root / "executed_driver.py")
     try:
-        run_experiment(root, args.updates)
+        run_experiment(root, args.updates, resume)
     except BaseException:
         (root / "failure.txt").write_text(traceback.format_exc())
         old.write(
