@@ -70,6 +70,12 @@ def save_state(
             "Resumed stateless reduced-QP and saved controller; source archives unchanged"
         ),
         fit_constraint_config=fit_limits(problem),
+        optimization_controls=dict(
+            fit_safety_margin=decision.get("fit_safety_margin", 0.0),
+            fraction_to_boundary=decision.get("fraction_to_boundary", 1.0),
+            kind=decision.get("kind", "spectral_QP"),
+            formal_fit_caps=fit_limits(problem),
+        ),
     )
     data = np.load(archive / "state.npz")
     full = np.load(archive / "full_spectra.npz")
@@ -91,11 +97,13 @@ def fit_limits(problem):
     )
 
 
-def fit_residuals(problem):
+def fit_residuals(problem, *, total_margin=0.0):
     """The same three physical fit values used by cheap and final acceptance."""
     _, total, nc, charm = problem.data()
     limits = fit_limits(problem)
-    return torch.stack((nc - limits["NC"], charm - limits["charm"], total - limits["total"]))
+    return torch.stack(
+        (nc - limits["NC"], charm - limits["charm"], total - (limits["total"] - total_margin))
+    )
 
 
 def initial_audit(problem):
@@ -116,6 +124,9 @@ def cheap_reasons(audit):
     reasons = []
     for name, value in audit["phase2_hard_residual_max"].items():
         if value > 0:
+            reasons.append(name)
+    for name, value in audit.get("phase3_additional_residual_max", {}).items():
+        if name.startswith("strict_decrease_Y0") and value > 0:
             reasons.append(name)
     if not audit["structure"]["passed"] or not audit["structure"]["gamma_conditions_pass"]:
         reasons.append("initial_gamma_structure")
@@ -219,7 +230,7 @@ def main(args):
     root.mkdir(parents=True, exist_ok=True)
     lock = (root / "run.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    if (root / "input_provenance.json").exists():
+    if (root / "input_provenance.json").exists() and not args.resume:
         raise FileExistsError("Preserve existing continuation")
     start = time.perf_counter()
     old.write(root / "process.json", dict(pid=os.getpid(), status="running"))
@@ -245,7 +256,7 @@ def main(args):
     assert torch.equal(problem.model(problem.r).detach(), source["N0"])
     assert torch.equal(problem.r, source["r"]) and torch.equal(bk.k, source["k"])
     assert float(problem.model.c2().detach()) == source["C2"]
-    assert abs(source["C2"] - 1.1043356525) < 1e-9
+    bk.bk_config = replace(bk.bk_config, C2=source["C2"])
     layer = run.SixRapidityLoss(bk, problem)
     layer.calibration = copy.deepcopy(source["calibration"])
     assert layer.smooth_certificate is None
@@ -279,13 +290,23 @@ def main(args):
         checkpoint_every=5,
         source_low_archive=source["primary_archive"],
         source_high_archive=source["high_budget_archive"],
+        fit_safety_margins=args.fit_safety_margins,
+        fit_recovery_enabled=args.fit_recovery,
+        recovery_small_descent_relative=0.001,
+        C2_on_stall=args.c2_on_stall,
     )
-    old.write(root / "input_provenance.json", meta)
-    shutil.copy2(args.checkpoint, root / f"source_iteration{iteration0}.pt")
-    old.write(root / "active_config.json", problem.config)
-    old.write(root / "initial_audit.json", first_audit)
-    old.write(root / "initial_objectives.json", source["metrics"])
-    shutil.copy2(__file__, root / "executed_driver.py")
+    if args.resume:
+        saved_meta = json.loads((root / "input_provenance.json").read_text())
+        for key in ("source_sha256", "source_iteration", "fit_limits", "fit_safety_margins"):
+            assert saved_meta[key] == meta[key]
+        meta = saved_meta
+    else:
+        old.write(root / "input_provenance.json", meta)
+        shutil.copy2(args.checkpoint, root / f"source_iteration{iteration0}.pt")
+        old.write(root / "active_config.json", problem.config)
+        old.write(root / "initial_audit.json", first_audit)
+        old.write(root / "initial_objectives.json", source["metrics"])
+        shutil.copy2(__file__, root / "executed_driver.py")
     history = []
     trials = []
     gradient_records = []
@@ -296,34 +317,94 @@ def main(args):
     audit = first_audit
     archive = Path(source["primary_archive"])
     stop = "twenty_effective_updates_completed"
+    last_recovery_update = -10
+    resume_owner = None
+    resume_tag = ""
+    if args.resume:
+        current = torch.load(root / "last.pt", map_location=problem.r.device, weights_only=False)
+        history = json.loads((root / "history.json").read_text())
+        trials = json.loads((root / "trials.json").read_text())
+        gradient_records = json.loads((root / "gradient_records.json").read_text())
+        assert current["iteration"] == iteration0 + len(history)
+        assert current["config"] == problem.config
+        problem.model.load_state_dict(current["joint_state"])
+        assert torch.equal(problem.model(problem.r).detach(), current["N0"])
+        assert torch.equal(current["r"], problem.r) and torch.equal(current["k"], bk.k)
+        radius = current["controller"]["next_trust_radius"]
+        metrics, archive = current["metrics"], Path(current["primary_archive"])
+        audit = initial_audit(problem)
+        assert not cheap_reasons(audit)
+        ref = next(
+            g
+            for g in reversed(gradient_records)
+            if g["gradient_iteration"] == current["iteration"]
+            and g["timing"]["C2"] == current["C2"]
+        )
+        cached = np.load(ref["gradient_file"])
+        resume_owner = dict(
+            current,
+            gradient_reference=ref,
+            spectral_gradient=problem.r.new_tensor(cached["spectral"]),
+            original_gradient=problem.r.new_tensor(cached["original"]),
+        )
+        bk.bk_config = replace(bk.bk_config, C2=current["C2"])
+        previous = (
+            json.loads((root / "resumes.json").read_text())
+            if (root / "resumes.json").exists()
+            else []
+        )
+        resume_tag = f"_resume_{len(previous) + 1:02d}"
+        previous.append(
+            dict(
+                iteration=current["iteration"],
+                checkpoint_sha256=old.sha(root / "last.pt"),
+                gradient=ref,
+                extra_BK_forward=0,
+                extra_BK_backward=0,
+                search_priority="Prioritize fit restoration when predicted descent is tiny",
+            )
+        )
+        old.write(root / "resumes.json", previous)
+        shutil.copy2(__file__, root / f"executed_driver{resume_tag}.py")
+        shutil.copy2(
+            Path(__file__).with_name("phase4_fit_safety.py"),
+            root / f"executed_fit_safety{resume_tag}.py",
+        )
+        last_recovery_update = max(
+            (r["update"] for r in trials if r.get("kind") == "joint_fit_restoration"), default=-10
+        )
+        print("RESUMED_COMPLETE_STATE_AND_MATCHED_GRADIENT", current["iteration"], flush=True)
     while len(history) < args.updates:
         update = len(history) + 1
-        suffix = "" if scalar_blocks == 0 else f"_c2_{scalar_blocks:02d}"
+        suffix = resume_tag + ("" if scalar_blocks == 0 else f"_c2_{scalar_blocks:02d}")
         path = root / f"update_{update:02d}{suffix}"
         path.mkdir()
-        reused = update == 1 and args.reuse_checkpoint_gradient and scalar_blocks == 0
+        reused = resume_owner is not None or (
+            update == 1 and args.reuse_checkpoint_gradient and scalar_blocks == 0
+        )
         if reused:
-            ref = source["gradient_reference"]
-            assert ref["gradient_iteration"] == iteration0
-            assert ref["timing"]["C2"] == source["C2"]
+            owner = source if resume_owner is None else resume_owner
+            ref = owner["gradient_reference"]
+            assert ref["gradient_iteration"] == iteration0 + len(history)
+            assert ref["timing"]["C2"] == owner["C2"]
             gfile = Path(ref["gradient_file"])
             g = np.load(gfile)
             assert list(g["parameter_names"]) == [
                 name for name, _ in problem.net.named_parameters()
             ]
-            gradient = source["spectral_gradient"].clone()
-            original_gradient = source["original_gradient"].clone()
+            gradient = owner["spectral_gradient"].clone()
+            original_gradient = owner["original_gradient"].clone()
             assert torch.equal(gradient, torch.as_tensor(g["spectral"], device=gradient.device))
             assert torch.equal(
                 original_gradient, torch.as_tensor(g["original"], device=gradient.device)
             )
             torch.testing.assert_close(
                 problem.data()[1].detach(),
-                gradient.new_tensor(source["original_initial_audit"]["original_loss"]),
+                gradient.new_tensor(owner["original_initial_audit"]["original_loss"]),
                 rtol=1e-12,
                 atol=1e-12,
             )
-            saved_loss = layer.terms(source["spectra"])[0]
+            saved_loss = layer.terms(owner["spectra"])[0]
             torch.testing.assert_close(
                 saved_loss, gradient.new_tensor(metrics["total_loss"]), rtol=1e-12, atol=1e-12
             )
@@ -334,27 +415,39 @@ def main(args):
                 original_norm=float(original_gradient.norm()),
                 spectral_norm=float(gradient.norm()),
                 peak_gpu_bytes=torch.cuda.max_memory_allocated(),
-                C2=source["C2"],
+                C2=owner["C2"],
             )
             baseline = root / "start"
-            shutil.copytree(source["primary_archive"], baseline)
+            if not baseline.exists():
+                shutil.copytree(source["primary_archive"], baseline)
             old.write(
-                root / "gradient_reuse.json",
+                root / f"gradient_reuse{resume_tag}.json",
                 dict(
                     passed=True,
                     source_checkpoint_sha256=meta["source_sha256"],
+                    gradient_iteration=ref["gradient_iteration"],
+                    gradient_checkpoint_sha256=(
+                        old.sha(root / "last.pt") if resume_tag else meta["source_sha256"]
+                    ),
                     exact_network=True,
                     exact_N0=True,
                     exact_C2=True,
                     exact_grid=True,
                     exact_calibration=True,
                     exact_spectral_policy=True,
-                    changed_fit_limit_only=True,
+                    unchanged_BK_gradient_problem=True,
+                    changed_fit_limit_only=prior_fit != fit_limits(problem),
                     BK_forward=0,
                     BK_backward=0,
                 ),
             )
-            print("REUSED_MATCHED_GRADIENT", iteration0, float(gradient.norm()), flush=True)
+            print(
+                "REUSED_MATCHED_GRADIENT",
+                ref["gradient_iteration"],
+                float(gradient.norm()),
+                flush=True,
+            )
+            resume_owner = None
         else:
             out, n, gradient = run.backward_point(problem, layer, path / "gradient", prepared)
             gfile = path / "gradient/gradient.npz"
@@ -392,46 +485,81 @@ def main(args):
         parent_loss = audit["original_loss"]
         accepted = False
         t = time.perf_counter()
-        for attempt in range(4):
-            problem.model.load_state_dict(parent_state, strict=True)
-            local_radius = radius * (0.5**attempt)
-            proposed = -gradient / gradient.norm() * local_radius
+        if args.fit_safety_margins:
+            from phase4_fit_safety import candidates
 
-            def constraints():
-                hard = problem.protected_residuals(2)
-                strict = problem.protected_residuals(3)["strict_decrease_Y0"]
-                values = [
-                    problem.optimization_domain_constraints(),
-                    strict.topk(32).values,
-                    fit_residuals(problem)
-                    if args.explicit_fit_qp
-                    else (problem.data()[1] - run.CAP).reshape(1),
-                ]
-                values += [x.flatten().topk(min(32, x.numel())).values for x in hard.values()]
-                return torch.cat(values)
-
-            direction, active = project_direction(
-                params,
-                proposed,
-                constraints,
-                active_margin=0.1,
-                inward_bias=0.02,
-                solver="reduced_qp",
+            tiny_prior = bool(history) and (
+                history[-1]["actual_decrease"] < 0.001 * max(1.0, metrics["total_loss"])
             )
-            direction *= min(1.0, local_radius / max(float(direction.norm()), 1e-300))
+            stream = candidates(
+                problem,
+                gradient,
+                original_gradient,
+                parent_state,
+                radius,
+                args.fit_safety_margins,
+                path,
+                recover_first=tiny_prior and update - last_recovery_update >= 5,
+                recovery_enabled=args.fit_recovery,
+                tiny_threshold=0.001 * max(1.0, metrics["total_loss"]),
+            )
+        else:
+            stream = [None] * 4
+        for attempt, spec in enumerate(stream):
+            problem.model.load_state_dict(parent_state, strict=True)
+            if spec is None:
+                local_radius = radius * (0.5**attempt)
+                proposed = -gradient / gradient.norm() * local_radius
+
+                def constraints():
+                    hard = problem.protected_residuals(2)
+                    strict = problem.protected_residuals(3)["strict_decrease_Y0"]
+                    values = [
+                        problem.optimization_domain_constraints(),
+                        strict.topk(32).values,
+                        fit_residuals(problem)
+                        if args.explicit_fit_qp
+                        else (problem.data()[1] - run.CAP).reshape(1),
+                    ]
+                    values += [v.flatten().topk(min(32, v.numel())).values for v in hard.values()]
+                    return torch.cat(values)
+
+                direction, active = project_direction(
+                    params,
+                    proposed,
+                    constraints,
+                    active_margin=0.1,
+                    inward_bias=0.02,
+                    solver="reduced_qp",
+                )
+                direction *= min(1.0, local_radius / max(float(direction.norm()), 1e-300))
+                assign(params, origin + direction)
+                sigma = profile_sigma(problem, *map(float, problem.model.log_bounds[1]))
+                current_audit = initial_audit(problem)
+                predicted = -float(gradient @ direction)
+                search_metadata = {}
+            else:
+                problem.model.load_state_dict(spec["state"], strict=True)
+                direction = spec["direction"]
+                search_metadata = dict(spec["record"])
+                local_radius = search_metadata["trust_radius"]
+                active = search_metadata["active_rows"]
+                sigma = search_metadata["sigma_profile"]
+                current_audit = search_metadata["initial"]
+                predicted = search_metadata["predicted_decrease"]
+                if search_metadata["kind"] == "joint_fit_restoration":
+                    last_recovery_update = update
             candidate = path / f"candidate_{attempt + 1:02d}"
             candidate.mkdir()
-            assign(params, origin + direction)
-            sigma = profile_sigma(problem, *map(float, problem.model.log_bounds[1]))
-            current_audit = initial_audit(problem)
             record = dict(
+                search_metadata,
                 update=update,
                 iteration=iteration0 + len(history) + 1,
                 gradient_iteration=iteration0 + len(history),
                 attempt=attempt + 1,
                 trust_radius=local_radius,
                 actual_parameter_norm=float(direction.norm()),
-                predicted_decrease=-float(gradient @ direction),
+                predicted_decrease=predicted,
                 predicted_original_decrease=-float(original_gradient @ direction),
                 active_rows=active,
                 initial=current_audit,
@@ -499,6 +627,7 @@ def main(args):
             prepared = (out, n)
             accepted = True
             radius = min(0.008, local_radius * 1.5)
+            bk.bk_config = replace(bk.bk_config, C2=float(problem.model.c2()))
             save_state(
                 problem,
                 source,
@@ -565,7 +694,11 @@ def main(args):
                     )
                     bk.bk_config = replace(bk.bk_config, C2=float(problem.model.c2()))
                     continue
-            stop = "four_consecutive_candidates_without_existing_componentwise_feasible_descent"
+            stop = (
+                "all_margin_rays_and_joint_recovery_candidates_failed"
+                if args.fit_safety_margins
+                else "four_consecutive_candidates_without_existing_componentwise_feasible_descent"
+            )
             break
     high = dict(executed=False, passed=False)
     if history or any(not r["reasons"] for r in scalar_records):
@@ -639,11 +772,18 @@ def main(args):
             high=high,
             BK_candidate_forwards=sum(r["BK_forward"] for r in trials),
             C2_search_forwards=sum(r["BK_forward"] for r in scalar_records),
-            C2_search_blocks=scalar_blocks,
+            C2_search_blocks=scalar_blocks
+            + len(list(root.glob("update_*/fit_recovery/cheap_recovery.json"))),
+            fit_recovery_blocks=len(list(root.glob("update_*/fit_recovery/cheap_recovery.json"))),
             initial_gradient_forward=int(not args.reuse_checkpoint_gradient),
             native_backwards=sum(not g["reused"] for g in gradient_records),
             final_high_forwards=int(high["executed"]),
-            total_seconds=time.perf_counter() - start,
+            total_seconds=(
+                time.time()
+                - json.loads((root / "run_runtime.json").read_text())["original_started_epoch"]
+                if (root / "run_runtime.json").exists()
+                else time.perf_counter() - start
+            ),
             C2=float(problem.model.c2().detach()),
             sigma0=float(problem.model.sigma0().detach()),
             final_low_archive=str(archive),
@@ -667,6 +807,9 @@ if __name__ == "__main__":
     p.add_argument("--explicit-fit-qp", action="store_true")
     p.add_argument("--reuse-checkpoint-gradient", action="store_true")
     p.add_argument("--c2-on-stall", action="store_true")
+    p.add_argument("--fit-safety-margins", type=float, nargs="+", default=[])
+    p.add_argument("--fit-recovery", action="store_true")
+    p.add_argument("--resume", action="store_true")
     args = p.parse_args()
     try:
         main(args)

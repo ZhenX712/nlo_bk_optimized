@@ -50,6 +50,22 @@ def test_nonfinite_fit_values_are_rejected():
     assert "NC_fit_cap" in cheap_reasons(audit(float("nan")))
 
 
+def test_internal_margin_only_tightens_qp_total_not_formal_acceptance():
+    theta = torch.tensor(2.2999, dtype=torch.float64, requires_grad=True)
+    problem = SimpleNamespace(
+        config={"constraints": {"NC_chi2_limit": 2.3, "charm_chi2_limit": 3.0}},
+        data=lambda: (None, theta, theta * 0 + 2.2, theta * 0 + 2.9),
+    )
+    formal = fit_residuals(problem)
+    for margin in (1e-6, 1e-5):
+        search = fit_residuals(problem, total_margin=margin)
+        torch.testing.assert_close(search[:2], formal[:2], rtol=0, atol=0)
+        torch.testing.assert_close(search[2] - formal[2], theta.new_tensor(margin))
+        assert float(torch.autograd.grad(search[2], theta)[0]) == 1.0
+    assert not cheap_reasons(audit(2.2, total=2.2999))
+    assert "total_fit_cap" in cheap_reasons(audit(2.2, total=2.2999 + 6.8e-8))
+
+
 def test_scalar_search_preserves_selected_neural_graph(monkeypatch, tmp_path):
     """Synthetic CPU graph only; scalar rollback must not rewrite frozen weights."""
 

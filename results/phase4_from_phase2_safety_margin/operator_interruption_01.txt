@@ -1,0 +1,50 @@
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/continue_phase2_spectral_training.py", line 732, in <module>
+    executed=True,
+    ^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/continue_phase2_spectral_training.py", line 431, in main
+    ),
+       
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_fit_safety.py", line 271, in candidates
+    parent,
+            
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_fit_safety.py", line 59, in normal_candidates
+    problem.model.load_state_dict(parent)
+                        ^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_fit_safety.py", line 35, in qp_direction
+    proposal = -gradient / gradient.norm() * radius
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/feasible.py", line 46, in project_direction
+    values = constraints().reshape(-1)
+             ^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_fit_safety.py", line 25, in constraints
+    hard = problem.protected_residuals(2)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/checks/reference_initial_spectrum.py", line 95, in protected_residuals
+    residuals=super().protected_residuals(phase,values)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/trainer.py", line 233, in protected_residuals
+    spectra = self.spectra()
+              ^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_network_finetuning.py", line 155, in initial_spectra
+    log_n = self.net.log_amplitude_from_logr(self.r.log())
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/model.py", line 199, in log_amplitude_from_logr
+    local = (high-safe)*(self.gamma_from_logr(local_nodes)*self.quad_weights).sum(-1)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/model.py", line 182, in gamma_from_logr
+    return self.gamma_cap*torch.sigmoid(-self.logits(x))
+                                         ^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/model.py", line 174, in logits
+    value = adaptive_activation(self.input_layer1((x-self.log_radius_shift)[..., None]), beta)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo-bk/nlo_bk_cluster_clean/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlobk_formal/3phase_gamma_flexible/src/model.py", line 56, in forward
+    return F.linear(value, F.softplus(self.weight), self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

@@ -21,6 +21,10 @@ def load(path):
     return json.loads(path.read_text())
 
 
+def prediction_text(value):
+    return "未预测（C2/初态组合）" if value is None else f"{value:.7g}"
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -232,6 +236,17 @@ def report(root):
         ax.legend()
     fig.savefig(root / "fit_constraints.png", dpi=160)
     plt.close(fig)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained")
+    c_values = [meta["initial_C2"]] + [r["coupling_binding"]["evaluated_c2"] for r in history]
+    sigma_values = [meta["initial_sigma0"]] + [
+        np.exp(r["sigma_profile"]["chosen_log_sigma0"]) for r in history
+    ]
+    for ax, values, label in zip(axes, (c_values, sigma_values), ("C2", "sigma0"), strict=True):
+        ax.plot(x, values, "o-")
+        ax.set(xlabel="Accepted checkpoint iteration", ylabel=label)
+        ax.grid(alpha=0.2)
+    fig.savefig(root / "scalar_evolution.png", dpi=160)
+    plt.close(fig)
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), layout="constrained")
     for i, y in enumerate((0, 2, 4, 6, 8, 10)):
         for ax, key in zip(axes, ("per_positivity", "per_monotonicity"), strict=True):
@@ -279,6 +294,11 @@ def report(root):
         "",
         f"实际有效更新 **{len(history)}/{status['requested_updates']}**，最终iteration"
         f"{status['iteration']}；停止原因：`{status['stop']}`。",
+        (
+            "本轮完成首批更新预算；末段仍有实际下降，未判定收敛或不存在可行下降方向。"
+            if len(history) == status["requested_updates"]
+            else "未完成请求次数，具体失败与局部阻塞保留如下。"
+        ),
         f"原训练Loss **{fit[0]:.12g}→{fit[-1]:.12g}**；真实BK联合谱Loss "
         f"**{before['total_loss']:.12g}→{after['total_loss']:.12g}**"
         f"（下降{1 - after['total_loss'] / before['total_loss']:.3%}）。",
@@ -294,7 +314,11 @@ def report(root):
         f"两Loss方向有冲突但仍通过已有拟合保护的有效步骤数：{status['fitting_conflict_steps']}。",
         f"本轮拟合硬上限：NC≤{limits['NC']}、charm≤{limits['charm']}、总Loss≤{limits['total']}。"
         f"三个上限显式加入QP：{meta.get('explicit_three_fit_QP', False)}。"
-        "仅本轮按授权调整NC；历史验收结果保持原样，不追溯改为通过。",
+        + (
+            "沿用来源checkpoint的拟合上限，未进一步放宽；历史结果不变。"
+            if meta.get("prior_fit_limits") == limits
+            else "仅按授权调整NC；历史验收结果保持原样，不追溯改为通过。"
+        ),
         "",
         "## 每次有效更新",
         "",
@@ -310,7 +334,7 @@ def report(root):
             f"|{r['iteration']}|{r['original_after']:.10g}|{m['total_loss']:.10g}|"
             f"{m['positivity_loss']:.8g}|{m['monotonicity_loss']:.8g}|{order:.8g}|"
             f"{r['actual_parameter_norm']:.7g}|{r['gradient_norm']:.7g}|"
-            f"{r['predicted_decrease']:.7g}|{r['actual_decrease']:.7g}|"
+            f"{prediction_text(r['predicted_decrease'])}|{r['actual_decrease']:.7g}|"
             f"{r['coupling_binding']['evaluated_c2']:.12g}|{sigma:.10g}|"
             f"{r['initial']['NC']:.10g}|{r['initial']['charm']:.10g}|"
         )
@@ -376,10 +400,14 @@ def report(root):
         ]
     if meta.get("explicit_three_fit_QP") and rejected:
         tail_update = max(r["update"] for r in rejected)
-        blocked = [r for r in rejected if r["update"] == tail_update]
+        blocked = [
+            r
+            for r in rejected
+            if r["update"] == tail_update and r.get("kind", "spectral_QP") == "spectral_QP"
+        ]
         lines += [
             "",
-            "## 最后一个局部搜索块的拟合余量",
+            "## 历史拒绝搜索块的拟合余量",
             "",
             "|候选|QP活跃行|总Loss线性预测|总Loss实际值|实际超上限|谱目标预测下降|",
             "|---:|---:|---:|---:|---:|---:|",
@@ -417,11 +445,66 @@ def report(root):
                 "本轮结果不证明C2已达到局部最优。",
             ]
     backward_seconds = sum(r["timing"]["backward_seconds"] for r in grads)
+    if meta.get("fit_safety_margins"):
+        probes = load(root / "update_01/fit_margin_probes/cheap_probes.json")
+        lines += [
+            "",
+            "## 内部拟合余量与实际恢复",
+            "",
+            "正式总拟合上限仍为2.2999；内部余量只用于QP搜索，不改变Loss或验收。"
+            "每档余量只求一次方向，其后沿原方向做fraction-to-boundary，不重解贴边QP。",
+            "",
+            "|QP余量|QP上限|实际拟合Loss|预测BK下降|廉价结果|",
+            "|---:|---:|---:|---:|---|",
+        ]
+        for r in probes["records"]:
+            if r["fraction_to_boundary"] == 1:
+                lines.append(
+                    f"|{r['fit_safety_margin']:g}|{r['QP_total_cap']:.12g}|"
+                    f"{r['initial']['original_loss']:.15g}|{r['predicted_decrease']:.9g}|"
+                    f"{', '.join(r['reasons']) or '通过'}|"
+                )
+        recoveries = sorted(root.glob("update_*/fit_recovery/cheap_recovery.json"))
+        lines += [
+            "",
+            f"廉价拟合恢复块数：{len(recoveries)}。中间状态仅为provisional；"
+            "实际组合必须经过当前真实BK及全部谱/拟合保护。C2候选含正、负增量，未用C2解析梯度。",
+            "",
+            "|恢复块|原拟合Loss|最佳廉价拟合Loss|恢复量|实际接受组合|",
+            "|---|---:|---:|---:|---|",
+        ]
+        for p in recoveries:
+            data = load(p)
+            valid = [
+                r
+                for r in data["records"]
+                if r["kind"] == "cheap_fit_restoration" and not r["reasons"]
+            ]
+            best = min(
+                (r["initial"]["original_loss"] for r in valid), default=data["source_fit_loss"]
+            )
+            folder = p.parent.parent.name
+            accepted = [
+                r
+                for r in history
+                if Path(r["path"]).parent.name == folder
+                and r.get("kind") == "joint_fit_restoration"
+            ]
+            lines.append(
+                f"|{folder}|{data['source_fit_loss']:.12g}|{best:.12g}|"
+                f"{data['source_fit_loss'] - best:.8g}|"
+                f"{', '.join(str(r['iteration']) for r in accepted) or '无；保留拒绝记录'}|"
+            )
+        lines += [
+            "",
+            "组合C2发生改变时不使用旧C2的BK梯度预测整个组合下降；表中的未预测项"
+            "仅按真实动态forward实测接受。新接受图复用于对应新参数点的下一次backward。",
+        ]
     lines += [
         "",
         f"主预算真实forward：当前起点{status['initial_gradient_forward']}次＋"
-        f"网络候选{status['BK_candidate_forwards']}次＋"
-        f"C2候选{status.get('C2_search_forwards', 0)}次；"
+        f"网络/联合候选{status['BK_candidate_forwards']}次＋"
+        f"单独C2搜索{status.get('C2_search_forwards', 0)}次；"
         f"合并native backward {status['native_backwards']}次（每个梯度点一次）；"
         f"最终500000复核{status['final_high_forwards']}次。",
         f"native backward总计{backward_seconds:.3f}s；总耗时{status['total_seconds']:.3f}s；"
@@ -434,13 +517,14 @@ def report(root):
         "按每5次有效更新保存完整checkpoint，`last.pt`每次更新；"
         "`final.pt`仅在最终高预算保护通过时产生。checkpoint保留原优化器归档、"
         "reduced-QP控制状态、完整轨迹/谱及replay路径。",
-        f"本批未达到首个5次保存节点：{len(history) < 5}。"
+        f"本批保存每5次更新里程碑{len(list((root / 'checkpoints').glob('*.pt')))}份。"
         "CPU归档复核见`checkpoint_verification.json`；仅打包已有匹配梯度与恢复元数据，"
         "原checkpoint留备份，实际控制和数值结果均未改变。",
         f"初始梯度直接复用：{meta.get('reused_checkpoint_gradient', False)}；"
         "核验网络、N0、C2、网格、静态校准和谱Loss定义，不因拟合上限改变重算BK梯度。",
-        f"停滞后C2搜索块数：{status.get('C2_search_blocks', 0)}；"
-        "若执行则见`C2_after_stall/records.json`。未用C2解析梯度更新。",
+        f"C2/拟合恢复搜索块数：{status.get('C2_search_blocks', 0)}；"
+        "详见实际存在的`fit_recovery/cheap_recovery.json`或"
+        "`C2_after_stall/records.json`。未用C2解析梯度更新。",
         "",
         "```bash",
         "PYTHONPATH=src:.testdeps:scripts OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 \\",
@@ -453,6 +537,10 @@ def report(root):
         "  --explicit-fit-qp --reuse-checkpoint-gradient --c2-on-stall",
         "```",
         "",
+        "新建实验需换用空输出目录。本次首段与恢复段的实际代码分别保存在"
+        "`executed_driver.py`/`executed_fit_safety.py`和`*_resume_01.py`；"
+        "上方为当前代码的调用形式，分段搜索优先级差异已在快照与恢复记录中保留。",
+        "",
         "## 限制",
         "",
         "仍存在的负谱、回升及排序违规如上表，未宣称全谱通过。原训练Loss来自原冻结DIS模型，"
@@ -461,7 +549,27 @@ def report(root):
         "历史acceptance_gate均未更改，历史严格梯度验收仍未通过。",
         "",
     ]
+    resume_file = root / "resumes.json"
+    if resume_file.exists():
+        resumes = load(resume_file)
+        joint_forwards = sum(
+            r["BK_forward"] and r.get("kind") == "joint_fit_restoration" for r in trials
+        )
+        note = (
+            f"\n管理性暂停/恢复{len(resumes)}次，详见`operator_interruption_01.json`、"
+            "`operator_interruption_01.txt`及`resumes.json`。在完整checkpoint和梯度保存后、"
+            "新forward开始前暂停；恢复直接核验并复用已有梯度，没有重算该点BK。"
+            "随后按本轮已有策略提前处理预测下降很小的方向，C2先尝试此前实际成功的一侧，"
+            "另一侧仍可用。Loss、阈值、方向计算和已有保护均未改变。\n"
+            f"上述网络/联合候选forward中，联合候选占{joint_forwards}次，未重复计数。\n"
+        )
+        lines.insert(lines.index("## 限制"), note)
     (root / "RUN_REPORT.md").write_text("\n".join(lines))
+    if meta.get("fit_safety_margins"):
+        text = (root / "RUN_REPORT.md").read_text()
+        margins = " ".join(str(m) for m in meta["fit_safety_margins"])
+        text = text.replace("--c2-on-stall", f"--fit-safety-margins {margins} --fit-recovery")
+        (root / "RUN_REPORT.md").write_text(text)
     target = Path(__file__).resolve().parents[1] / "results" / root.name
     target.mkdir(parents=True, exist_ok=True)
     for f in root.rglob("*"):

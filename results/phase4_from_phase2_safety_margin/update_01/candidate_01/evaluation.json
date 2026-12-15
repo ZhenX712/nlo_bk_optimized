@@ -1,0 +1,226 @@
+{
+  "BK": {
+    "total": 1.2358306343106107,
+    "positivity": 0.53518870947204,
+    "monotonicity": 0.13259529175557158,
+    "per_positivity": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.38945781417519165,
+      6.703914098595238
+    ],
+    "per_monotonicity": [
+      0.0,
+      0.14136364582794547,
+      0.0,
+      0.0,
+      4.354295727098723,
+      7.795902243678869
+    ],
+    "y": [
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+    ],
+    "negative_count": [
+      0,
+      0,
+      0,
+      0,
+      885,
+      673
+    ],
+    "floor_violations": [
+      0,
+      0,
+      0,
+      0,
+      885,
+      673
+    ],
+    "positivity_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.44131962707626754,
+      1.840026033173043
+    ],
+    "strict_violations": [
+      0,
+      163,
+      0,
+      0,
+      708,
+      486
+    ],
+    "monotonicity_max": [
+      0.0,
+      0.26759805426462646,
+      0.0,
+      0.0,
+      1.4888697345751287,
+      1.9757541694122114
+    ],
+    "rising_intervals": [
+      0,
+      163,
+      0,
+      0,
+      708,
+      486
+    ],
+    "flat_intervals": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minimum": [
+      1.2615773778058203e-09,
+      1.5419034623190037e-09,
+      1.5558640982671705e-09,
+      9.443541808356368e-10,
+      -9.478843492294902e-09,
+      -1.135542991567323e-08
+    ]
+  },
+  "initial": {
+    "passed": true,
+    "phase2_hard_residual_max": {
+      "positive_Y0": -0.5668828715861308,
+      "small_r_gamma_lower": -0.41162100084161946
+    },
+    "phase3_additional_residual_max": {
+      "strict_decrease_Y0": -0.4628792986419865
+    },
+    "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+    "structure": {
+      "passed": true,
+      "definition": "0.5*d(log N)/d(log r)",
+      "r_range": [
+        1e-05,
+        1000.0
+      ],
+      "points": 513,
+      "N_min": 1.1819428151387778e-11,
+      "N_max": 0.9999999999999999,
+      "gamma_min": 2.7800065355269313e-16,
+      "gamma_max": 0.9116210008417593,
+      "gamma_cap": 1.0,
+      "maximum_dgamma_dlogr": -6.708459580922059e-20,
+      "maximum_adjacent_gamma_increase": 1.1102230246251565e-16,
+      "analytic_autograd_max_difference": 1.4432899320127035e-15,
+      "gamma_conditions": {
+        "nonnegative": true,
+        "upper_bound": true,
+        "nonincreasing": true
+      },
+      "gamma_conditions_pass": true,
+      "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+      "finite_grid_validation": true,
+      "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+      "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+      "boundary_probe_r": [
+        1e-08,
+        1000000.0
+      ],
+      "small_r_probe_log_N": -37.755786046859434,
+      "large_r_probe_complement": 7.070113604095076e-43,
+      "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+      "architecture": "positive_adaptive_gamma_v1",
+      "integration": {
+        "IR_tail_integral_upper_bound": 1.0711474018693558e-100,
+        "IR_log_N_error_bound": 2.1422948037387116e-100,
+        "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+        "activation_beta": 1.6280970789330245,
+        "fixed_logit_curvature_constraint": false,
+        "UV_logit_minus_limit": 0.0,
+        "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+        "asymptotic_gamma_power": 8.65283040039397,
+        "asymptotic_logit_intercept": -23.952726603203693,
+        "gamma_UV": 0.9116210008417596,
+        "quadrature_order": 16,
+        "panel_step": 0.125,
+        "log_r_interval": [
+          -24.0,
+          32.0
+        ]
+      }
+    },
+    "input_domain": {
+      "passed": true,
+      "max_abs_z": 2.0500403128830555,
+      "limit": 32.0,
+      "feature_support_padding_sigma": 1.0,
+      "max_support_excess": 0.0,
+      "models": {
+        "2": {
+          "max_abs_z": 2.0500403128830555,
+          "worst_feature": 407,
+          "worst_radius": 2.6687985283382454,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "4": {
+          "max_abs_z": 2.0500403128830555,
+          "worst_feature": 407,
+          "worst_radius": 2.6687985283382454,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "8": {
+          "max_abs_z": 2.0500403128830555,
+          "worst_feature": 407,
+          "worst_radius": 2.6687985283382454,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "10": {
+          "max_abs_z": 2.0500403128830555,
+          "worst_feature": 407,
+          "worst_radius": 2.6687985283382454,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        }
+      },
+      "scope": "Input screening only; does not certify BK surrogate accuracy"
+    },
+    "original_loss": 2.2998990676337816,
+    "NC": 2.2467598421053836,
+    "charm": 2.944426448236285,
+    "source_data_quality_pass": true,
+    "original_chi2_cap": 2.2999,
+    "chi2_cap_pass": true,
+    "fit_limits": {
+      "NC": 2.3,
+      "charm": 3.0,
+      "total": 2.2999
+    },
+    "fit_residuals": {
+      "NC": -0.053240157894616225,
+      "charm": -0.055573551763715034,
+      "total": -9.323662184534953e-07
+    }
+  },
+  "timing": {
+    "bk_forward_s": 107.9295791098848,
+    "filon_s": 0.009102618088945746,
+    "loss_s": 0.0010572390165179968
+  }
+}
