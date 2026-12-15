@@ -1,0 +1,155 @@
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 369, in <module>
+    main(args)
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 167, in main
+    assert state["calibration"] == source["calibration"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Boolean value of Tensor with more than one value is ambiguous
+RESTORED 58 DIRECTION {'unit': 'One mean two-update cycle across iterations48 to58', 'first_norm': 2.0769158997541804e-05, 'second_norm': 5.3812761440059875e-05, 'cosine': 0.9765286491255762, 'network_norm': 3.711467884403512e-05, 'delta_log_c2': 0.0030000000000000027, 'sigma_policy': 'Existing bounded profiling at every candidate'}
+CANDIDATE 1 1 historical_joint_extrapolation 2.0 C2 1.1448160106344476 FIT 2.298415211650429 BK 1.0147150078630351 REASONS []
+ACCEPTED 1 OF 20 ITERATION 59
+CANDIDATE 2 1 historical_joint_extrapolation 3.0 C2 1.1551658591872618 FIT 2.299535637163981 BK 0.9651101846386572 REASONS []
+ACCEPTED 2 OF 20 ITERATION 60
+CANDIDATE 3 1 historical_joint_extrapolation 4.0 C2 1.1691113551276013 FIT 2.299889999999996 BK 0.9061879349467421 REASONS []
+ACCEPTED 3 OF 20 ITERATION 61
+CANDIDATE 4 1 historical_joint_extrapolation 4.0 C2 1.1832252051233134 FIT 2.2998899999999947 BK 0.8529279440869244 REASONS []
+ACCEPTED 4 OF 20 ITERATION 62
+CANDIDATE 5 1 historical_joint_extrapolation 4.0 C2 1.1975094415931862 FIT 2.2998899999999765 BK 0.8043932854583599 REASONS []
+ACCEPTED 5 OF 20 ITERATION 63
+CANDIDATE 6 1 historical_joint_extrapolation 4.0 C2 1.2119661214919546 FIT 2.299889999999998 BK 0.7607707559612797 REASONS []
+ACCEPTED 6 OF 20 ITERATION 64
+CANDIDATE 7 1 historical_joint_extrapolation 4.0 C2 1.2265973266065053 FIT 2.2998900000000075 BK 0.7215911248648624 REASONS []
+ACCEPTED 7 OF 20 ITERATION 65
+CANDIDATE 8 1 historical_joint_extrapolation 4.0 C2 1.2414051638556578 FIT 2.2998900000000115 BK 0.6868374481434506 REASONS []
+ACCEPTED 8 OF 20 ITERATION 66
+CANDIDATE 9 1 historical_joint_extrapolation 4.0 C2 1.256391765593564 FIT 2.299890000000012 BK 0.6563796631536388 REASONS []
+ACCEPTED 9 OF 20 ITERATION 67
+CANDIDATE 10 1 historical_joint_extrapolation 4.0 C2 1.271559289916771 FIT 2.299890000000009 BK 0.6310531266397623 REASONS []
+ACCEPTED 10 OF 20 ITERATION 68
+START_REAL_FORWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_11/gradient
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_11/gradient loss 0.6310531266397623
+BACKWARD_DONE {'original_norm': 66.58961318220015, 'spectral_norm': 135.41064361439507, 'forward_seconds': 107.87689150799997, 'backward_seconds': 122.21202802518383, 'peak_gpu_bytes': 4690551808, 'C2': 1.271559289916771, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 11 4 joint_fit_restoration None C2 1.2677503283460974 FIT 2.28940497061189 BK 0.6584722974851959 REASONS ['no_meaningful_combined_restoration', 'Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_positivity_increased', 'Y10_per_monotonicity_increased', '0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased', '0_4_loss_increased', '0_4_focused_loss_increased', '0_4_maximum_violation_increased']
+CANDIDATE 11 5 joint_fit_restoration None C2 1.2753796955296368 FIT 2.299487298447303 BK 0.6260923138952628 REASONS ['Y8_per_positivity_increased', 'Y8_per_monotonicity_increased']
+CANDIDATE 11 6 joint_fit_restoration None C2 1.2702883661946256 FIT 2.292750244178281 BK 0.6475773518085725 REASONS ['no_meaningful_combined_restoration', 'Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_positivity_increased', 'Y10_per_monotonicity_increased', '0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased', '0_4_loss_increased', '0_4_focused_loss_increased', '0_4_maximum_violation_increased']
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 379, in <module>
+    else float(original_gradient.norm()),
+^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 289, in main
+    current = torch.load(root / "last.pt", map_location=problem.r.device, weights_only=False)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_network_finetuning.py", line 51, in write
+    staged.write_text(json.dumps(jsonable(value), indent=2, allow_nan=False) + "\n")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 430, in _iterencode
+    yield from _iterencode_list(o, _current_indent_level)
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 395, in _iterencode_dict
+    yield _intstr(value)
+          ^^^^^^^^^^^^^^
+KeyboardInterrupt
+RESTORED 58 DIRECTION {'unit': 'One mean two-update cycle across iterations48 to58', 'first_norm': 2.0769158997541804e-05, 'second_norm': 5.3812761440059875e-05, 'cosine': 0.9765286491255762, 'network_norm': 3.711467884403512e-05, 'delta_log_c2': 0.0030000000000000027, 'sigma_policy': 'Existing bounded profiling at every candidate'}
+CANDIDATE 11 1 historical_joint_extrapolation 4.0 C2 1.2869099209749908 FIT 2.2998899999999667 BK 0.609882268565992 REASONS ['Y8_per_positivity_increased']
+CANDIDATE 11 2 historical_joint_extrapolation 2.0 C2 1.2792115795683712 FIT 2.2998899999999862 BK 0.6197323437868381 REASONS []
+ACCEPTED 11 OF 20 ITERATION 69
+CANDIDATE 12 1 historical_joint_extrapolation 3.0 C2 1.2907764476280008 FIT 2.2998899999999947 BK 0.6054618590828934 REASONS ['Y8_per_positivity_increased', 'Y8_per_monotonicity_increased']
+CANDIDATE 12 2 historical_joint_extrapolation 1.5 C2 1.284981003143574 FIT 2.2998899999999947 BK 0.6121144212007462 REASONS ['Y8_per_positivity_increased']
+CANDIDATE 12 3 historical_joint_extrapolation 0.75 C2 1.2820930460565807 FIT 2.2998900000000013 BK 0.6159161085184441 REASONS ['Y8_per_positivity_increased']
+START_REAL_FORWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_12_resume01/gradient
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_12_resume01/gradient loss 0.6197323437868381
+BACKWARD_DONE {'original_norm': 64.61935927688344, 'spectral_norm': 133.68101435171658, 'forward_seconds': 107.98903954494745, 'backward_seconds': 122.3520758941304, 'peak_gpu_bytes': 4696370688, 'C2': 1.2792115795683712, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 12 4 joint_fit_restoration None C2 1.2753796955296368 FIT 2.289320965084532 BK 0.6470718953719797 REASONS ['no_meaningful_combined_restoration', 'Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_positivity_increased', 'Y10_per_monotonicity_increased', '0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased', '0_4_loss_increased', '0_4_focused_loss_increased', '0_4_maximum_violation_increased']
+CANDIDATE 12 5 joint_fit_restoration None C2 1.2830549765199564 FIT 2.2995762645944335 BK 0.6153877446630756 REASONS ['Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_monotonicity_increased']
+CANDIDATE 12 6 joint_fit_restoration None C2 1.2779330073814439 FIT 2.292723900646751 BK 0.6363153068894939 REASONS ['no_meaningful_combined_restoration', 'Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_positivity_increased', 'Y10_per_monotonicity_increased', '0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased', '0_4_loss_increased', '0_4_focused_loss_increased', '0_4_maximum_violation_increased']
+CANDIDATE 12 7 joint_fit_restoration None C2 1.2804914309669846 FIT 2.296142341542508 BK 0.6257398197099376 REASONS ['no_meaningful_combined_restoration', 'Y8_per_positivity_increased', 'Y8_per_monotonicity_increased', 'Y10_per_positivity_increased', 'Y10_per_monotonicity_increased', '0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased', '0_4_loss_increased', '0_4_focused_loss_increased', '0_4_maximum_violation_increased']
+CANDIDATE 12 8 spectral_QP None C2 1.2792115795683712 FIT 2.2998990058407696 BK 0.6194010361265531 REASONS ['0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased']
+CANDIDATE 12 9 spectral_QP None C2 1.2792115795683712 FIT 2.2998945010091028 BK 0.6195656719815232 REASONS ['0_2_loss_increased', '0_2_focused_loss_increased', '0_2_maximum_violation_increased']
+Traceback (most recent call last):
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 616, in <module>
+    fixed_historical_basis=[48, 53, 58],
+^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_history_extrapolation.py", line 455, in main
+    reasons = list(record.get("reasons", [])) + cont.cheap_reasons(record["initial"])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/xie/nlo_bk_optimized_autograd/scripts/phase4_network_finetuning.py", line 51, in write
+    staged.write_text(json.dumps(jsonable(value), indent=2, allow_nan=False) + "\n")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 430, in _iterencode
+    yield from _iterencode_list(o, _current_indent_level)
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  [Previous line repeated 1 more time]
+  File "/home/a/下载/yes/envs/python3.12/lib/python3.12/json/encoder.py", line 395, in _iterencode_dict
+    yield _intstr(value)
+          ^^^^^^^^^^^^^^
+KeyboardInterrupt
+RESTORED 58 DIRECTION {'unit': 'One mean two-update cycle across iterations48 to58', 'first_norm': 2.0769158997541804e-05, 'second_norm': 5.3812761440059875e-05, 'cosine': 0.9765286491255762, 'network_norm': 3.711467884403512e-05, 'delta_log_c2': 0.0030000000000000027, 'sigma_policy': 'Existing bounded profiling at every candidate'}
+CANDIDATE 12 1 gradient_corrected_history_QP 1.0 C2 1.2820930460565807 FIT 2.2998899999999947 BK 0.6156226248480086 REASONS []
+ACCEPTED 12 OF 20 ITERATION 70
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_13_resume02/gradient loss 0.6156226248480086
+BACKWARD_DONE {'original_norm': 63.849618442997745, 'spectral_norm': 133.00919705067693, 'forward_seconds': 0.013401391915977001, 'backward_seconds': 122.46050619916059, 'peak_gpu_bytes': 4697949184, 'C2': 1.2820930460565807, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 13 1 gradient_corrected_history_QP 1.0 C2 1.284981003143574 FIT 2.299889999999996 BK 0.6114194496695918 REASONS []
+ACCEPTED 13 OF 20 ITERATION 71
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_14_resume02/gradient loss 0.6114194496695918
+BACKWARD_DONE {'original_norm': 63.06219725921678, 'spectral_norm': 132.31380499218653, 'forward_seconds': 0.01342536206357181, 'backward_seconds': 122.26001462200657, 'peak_gpu_bytes': 4698497536, 'C2': 1.284981003143574, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 14 1 gradient_corrected_history_QP 1.0 C2 1.2878754654496403 FIT 2.2998899999999916 BK 0.6074860122791497 REASONS []
+ACCEPTED 14 OF 20 ITERATION 72
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_15_resume02/gradient loss 0.6074860122791497
+BACKWARD_DONE {'original_norm': 62.25451784968585, 'spectral_norm': 131.65258262103754, 'forward_seconds': 0.01336205704137683, 'backward_seconds': 122.36647205497138, 'peak_gpu_bytes': 4698497536, 'C2': 1.2878754654496403, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 15 1 gradient_corrected_history_QP 1.0 C2 1.2907764476280008 FIT 2.2998899999999964 BK 0.6032674942359351 REASONS []
+ACCEPTED 15 OF 20 ITERATION 73
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_16_resume02/gradient loss 0.6032674942359351
+BACKWARD_DONE {'original_norm': 61.42286110384106, 'spectral_norm': 130.94627187377205, 'forward_seconds': 0.013279267819598317, 'backward_seconds': 122.49935029097833, 'peak_gpu_bytes': 4698497536, 'C2': 1.2907764476280008, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 16 1 gradient_corrected_history_QP 1.0 C2 1.2936839643648843 FIT 2.299889999999992 BK 0.5989896010174738 REASONS []
+ACCEPTED 16 OF 20 ITERATION 74
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_17_resume02/gradient loss 0.5989896010174738
+BACKWARD_DONE {'original_norm': 60.56178234410398, 'spectral_norm': 130.31676658867568, 'forward_seconds': 0.013247099006548524, 'backward_seconds': 122.47786646382883, 'peak_gpu_bytes': 4698497536, 'C2': 1.2936839643648843, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 17 1 gradient_corrected_history_QP 1.0 C2 1.2965980303796003 FIT 2.2998900000000027 BK 0.5943176793261329 REASONS []
+ACCEPTED 17 OF 20 ITERATION 75
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_18_resume02/gradient loss 0.5943176793261329
+BACKWARD_DONE {'original_norm': 59.66321297414942, 'spectral_norm': 129.54438260831813, 'forward_seconds': 0.013324366882443428, 'backward_seconds': 122.44278434314765, 'peak_gpu_bytes': 4698497536, 'C2': 1.2965980303796003, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 18 1 gradient_corrected_history_QP 1.0 C2 1.2995186604246143 FIT 2.299890000000002 BK 0.5890142454112924 REASONS []
+ACCEPTED 18 OF 20 ITERATION 76
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_19_resume02/gradient loss 0.5890142454112924
+BACKWARD_DONE {'original_norm': 58.71492362094951, 'spectral_norm': 128.67637364708065, 'forward_seconds': 0.013379273004829884, 'backward_seconds': 122.38744114898145, 'peak_gpu_bytes': 4698497536, 'C2': 1.2995186604246143, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 19 1 gradient_corrected_history_QP 1.0 C2 1.3024458692856222 FIT 2.2998899999999924 BK 0.5836343061869957 REASONS []
+ACCEPTED 19 OF 20 ITERATION 77
+START_COMBINED_BACKWARD /home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_history_extrapolation/update_20_resume02/gradient loss 0.5836343061869957
+BACKWARD_DONE {'original_norm': 57.73955799045112, 'spectral_norm': 127.83475017774775, 'forward_seconds': 0.013225713046267629, 'backward_seconds': 122.38885338813998, 'peak_gpu_bytes': 4698497536, 'C2': 1.3024458692856222, 'scope': 'Six spectra and three sorting terms; one native reverse; no phase3 curvature'}
+CANDIDATE 20 1 gradient_corrected_history_QP 1.0 C2 1.3053796717816248 FIT 2.299889999999971 BK 0.5785602994208717 REASONS []
+ACCEPTED 20 OF 20 ITERATION 78
+COMPLETE 20 twenty_effective_updates_completed True
