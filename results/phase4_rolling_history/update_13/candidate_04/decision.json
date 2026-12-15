@@ -1,0 +1,1268 @@
+{
+  "kind": "gradient",
+  "multiplier": 0.5,
+  "delta_log_c2": 0.0003520649414062438,
+  "C2": 1.4053798496922878,
+  "sigma0": 82.94953509985457,
+  "fit_safety_margin": 1e-05,
+  "trust_radius": 0.008,
+  "proposed_parameter_norm": 0.0004567819504652541,
+  "actual_parameter_norm": 7.335560361622515e-05,
+  "correction_from_historical_norm": 0.00046779475378119697,
+  "delta_N0_l2": 0.0001282083932812734,
+  "delta_N0_linf": 2.2889709528517432e-05,
+  "active_rows": 3,
+  "initial": {
+    "passed": true,
+    "phase2_hard_residual_max": {
+      "positive_Y0": -0.5052250900001483,
+      "small_r_gamma_lower": -0.4146466166142263
+    },
+    "phase3_additional_residual_max": {
+      "strict_decrease_Y0": -0.4005751768844446
+    },
+    "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+    "structure": {
+      "passed": true,
+      "definition": "0.5*d(log N)/d(log r)",
+      "r_range": [
+        1e-05,
+        1000.0
+      ],
+      "points": 513,
+      "N_min": 1.023646113102635e-11,
+      "N_max": 0.9999999999999999,
+      "gamma_min": 3.4780962956568473e-16,
+      "gamma_max": 0.9146466166143511,
+      "gamma_cap": 1.0,
+      "maximum_dgamma_dlogr": -5.958890908640772e-20,
+      "maximum_adjacent_gamma_increase": 1.1102230246251565e-16,
+      "analytic_autograd_max_difference": 1.4988010832439613e-15,
+      "gamma_conditions": {
+        "nonnegative": true,
+        "upper_bound": true,
+        "nonincreasing": true
+      },
+      "gamma_conditions_pass": true,
+      "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+      "finite_grid_validation": true,
+      "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+      "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+      "boundary_probe_r": [
+        1e-08,
+        1000000.0
+      ],
+      "small_r_probe_log_N": -37.941375137363195,
+      "large_r_probe_complement": 9.350271635182894e-43,
+      "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+      "architecture": "positive_adaptive_gamma_v1",
+      "integration": {
+        "IR_tail_integral_upper_bound": 1.5608607975674682e-100,
+        "IR_log_N_error_bound": 3.1217215951349364e-100,
+        "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+        "activation_beta": 1.626350158533388,
+        "fixed_logit_curvature_constraint": false,
+        "UV_logit_minus_limit": 0.0,
+        "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+        "asymptotic_gamma_power": 8.644928642444851,
+        "asymptotic_logit_intercept": -24.12217501291212,
+        "gamma_UV": 0.9146466166143513,
+        "quadrature_order": 16,
+        "panel_step": 0.125,
+        "log_r_interval": [
+          -24.0,
+          32.0
+        ]
+      }
+    },
+    "input_domain": {
+      "passed": true,
+      "max_abs_z": 2.129640071898228,
+      "limit": 32.0,
+      "feature_support_padding_sigma": 1.0,
+      "max_support_excess": 0.0,
+      "models": {
+        "2": {
+          "max_abs_z": 2.129640071898228,
+          "worst_feature": 409,
+          "worst_radius": 2.8700848540716635,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "4": {
+          "max_abs_z": 2.129640071898228,
+          "worst_feature": 409,
+          "worst_radius": 2.8700848540716635,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "8": {
+          "max_abs_z": 2.129640071898228,
+          "worst_feature": 409,
+          "worst_radius": 2.8700848540716635,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        },
+        "10": {
+          "max_abs_z": 2.129640071898228,
+          "worst_feature": 409,
+          "worst_radius": 2.8700848540716635,
+          "features_over_limit": 0,
+          "features_outside_training_support": 0,
+          "max_support_excess": 0.0,
+          "worst_support_radius": 1e-06
+        }
+      },
+      "scope": "Input screening only; does not certify BK surrogate accuracy"
+    },
+    "original_loss": 2.2998899999999978,
+    "NC": 2.242177764796058,
+    "charm": 2.999883562473587,
+    "source_data_quality_pass": true,
+    "original_chi2_cap": 2.2999,
+    "chi2_cap_pass": true,
+    "fit_limits": {
+      "NC": 2.3,
+      "charm": 3.0,
+      "total": 2.2999
+    },
+    "fit_residuals": {
+      "NC": -0.05782223520394192,
+      "charm": -0.00011643752641310456,
+      "total": -1.0000000002285958e-05
+    }
+  },
+  "sigma_profile": {
+    "before": 2.299889999999998,
+    "after": 2.299889999999997,
+    "lower": 4.382026634673882,
+    "upper": 4.787491742782046,
+    "chosen_log_sigma0": 4.418232412037922,
+    "evaluations": 13,
+    "seconds": 0.020513354102149606,
+    "additional_BK_forward": 0
+  },
+  "predicted_decrease": null,
+  "prediction_scope": "Historical proposal requires actual dynamic BK verification",
+  "relinearizations": [
+    {
+      "relinearization": 0,
+      "active_rows": 3,
+      "initial": {
+        "passed": true,
+        "phase2_hard_residual_max": {
+          "positive_Y0": -0.5052251362530105,
+          "small_r_gamma_lower": -0.4146466133305987
+        },
+        "phase3_additional_residual_max": {
+          "strict_decrease_Y0": -0.40057736500631647
+        },
+        "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+        "structure": {
+          "passed": true,
+          "definition": "0.5*d(log N)/d(log r)",
+          "r_range": [
+            1e-05,
+            1000.0
+          ],
+          "points": 513,
+          "N_min": 1.0236462379097584e-11,
+          "N_max": 0.9999999999999999,
+          "gamma_min": 3.478096040809785e-16,
+          "gamma_max": 0.9146466133307241,
+          "gamma_cap": 1.0,
+          "maximum_dgamma_dlogr": -5.958891147638899e-20,
+          "maximum_adjacent_gamma_increase": 2.220446049250313e-16,
+          "analytic_autograd_max_difference": 1.2212453270876722e-15,
+          "gamma_conditions": {
+            "nonnegative": true,
+            "upper_bound": true,
+            "nonincreasing": true
+          },
+          "gamma_conditions_pass": true,
+          "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+          "finite_grid_validation": true,
+          "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+          "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+          "boundary_probe_r": [
+            1e-08,
+            1000000.0
+          ],
+          "small_r_probe_log_N": -37.94137497007413,
+          "large_r_probe_complement": 9.350270650804e-43,
+          "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+          "architecture": "positive_adaptive_gamma_v1",
+          "integration": {
+            "IR_tail_integral_upper_bound": 1.5608605830002386e-100,
+            "IR_log_N_error_bound": 3.121721166000477e-100,
+            "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+            "activation_beta": 1.6263501610465236,
+            "fixed_logit_curvature_constraint": false,
+            "UV_logit_minus_limit": 0.0,
+            "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+            "asymptotic_gamma_power": 8.644928647001903,
+            "asymptotic_logit_intercept": -24.1221749711191,
+            "gamma_UV": 0.9146466133307237,
+            "quadrature_order": 16,
+            "panel_step": 0.125,
+            "log_r_interval": [
+              -24.0,
+              32.0
+            ]
+          }
+        },
+        "input_domain": {
+          "passed": true,
+          "max_abs_z": 2.129640024779083,
+          "limit": 32.0,
+          "feature_support_padding_sigma": 1.0,
+          "max_support_excess": 0.0,
+          "models": {
+            "2": {
+              "max_abs_z": 2.129640024779083,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "4": {
+              "max_abs_z": 2.129640024779083,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "8": {
+              "max_abs_z": 2.129640024779083,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "10": {
+              "max_abs_z": 2.129640024779083,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            }
+          },
+          "scope": "Input screening only; does not certify BK surrogate accuracy"
+        },
+        "original_loss": 2.2998902038106093,
+        "NC": 2.2421779823725445,
+        "charm": 2.999883599317462,
+        "source_data_quality_pass": true,
+        "original_chi2_cap": 2.2999,
+        "chi2_cap_pass": true,
+        "fit_limits": {
+          "NC": 2.3,
+          "charm": 3.0,
+          "total": 2.2999
+        },
+        "fit_residuals": {
+          "NC": -0.05782201762745531,
+          "charm": -0.00011640068253804259,
+          "total": -9.796189390787191e-06
+        }
+      },
+      "reasons": [],
+      "correction_norm": 7.335503864044747e-05,
+      "actual_parameter_norm": 7.335503864050065e-05
+    },
+    {
+      "relinearization": 1,
+      "active_rows": 3,
+      "initial": {
+        "passed": true,
+        "phase2_hard_residual_max": {
+          "positive_Y0": -0.5052250899861365,
+          "small_r_gamma_lower": -0.4146466166142252
+        },
+        "phase3_additional_residual_max": {
+          "strict_decrease_Y0": -0.40057691893047676
+        },
+        "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+        "structure": {
+          "passed": true,
+          "definition": "0.5*d(log N)/d(log r)",
+          "r_range": [
+            1e-05,
+            1000.0
+          ],
+          "points": 513,
+          "N_min": 1.023646113102664e-11,
+          "N_max": 0.9999999999999999,
+          "gamma_min": 3.4780962956568104e-16,
+          "gamma_max": 0.9146466166143504,
+          "gamma_cap": 1.0,
+          "maximum_dgamma_dlogr": -5.95889090864081e-20,
+          "maximum_adjacent_gamma_increase": 2.220446049250313e-16,
+          "analytic_autograd_max_difference": 1.27675647831893e-15,
+          "gamma_conditions": {
+            "nonnegative": true,
+            "upper_bound": true,
+            "nonincreasing": true
+          },
+          "gamma_conditions_pass": true,
+          "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+          "finite_grid_validation": true,
+          "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+          "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+          "boundary_probe_r": [
+            1e-08,
+            1000000.0
+          ],
+          "small_r_probe_log_N": -37.941375137363146,
+          "large_r_probe_complement": 9.350271635182894e-43,
+          "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+          "architecture": "positive_adaptive_gamma_v1",
+          "integration": {
+            "IR_tail_integral_upper_bound": 1.5608607975674682e-100,
+            "IR_log_N_error_bound": 3.1217215951349364e-100,
+            "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+            "activation_beta": 1.6263501585333888,
+            "fixed_logit_curvature_constraint": false,
+            "UV_logit_minus_limit": 0.0,
+            "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+            "asymptotic_gamma_power": 8.644928642444851,
+            "asymptotic_logit_intercept": -24.1221750129121,
+            "gamma_UV": 0.9146466166143504,
+            "quadrature_order": 16,
+            "panel_step": 0.125,
+            "log_r_interval": [
+              -24.0,
+              32.0
+            ]
+          }
+        },
+        "input_domain": {
+          "passed": true,
+          "max_abs_z": 2.129640071898215,
+          "limit": 32.0,
+          "feature_support_padding_sigma": 1.0,
+          "max_support_excess": 0.0,
+          "models": {
+            "2": {
+              "max_abs_z": 2.129640071898215,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "4": {
+              "max_abs_z": 2.129640071898215,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "8": {
+              "max_abs_z": 2.129640071898215,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "10": {
+              "max_abs_z": 2.129640071898215,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            }
+          },
+          "scope": "Input screening only; does not certify BK surrogate accuracy"
+        },
+        "original_loss": 2.299890000000042,
+        "NC": 2.2421777647960885,
+        "charm": 2.9998835624738036,
+        "source_data_quality_pass": true,
+        "original_chi2_cap": 2.2999,
+        "chi2_cap_pass": true,
+        "fit_limits": {
+          "NC": 2.3,
+          "charm": 3.0,
+          "total": 2.2999
+        },
+        "fit_residuals": {
+          "NC": -0.057822235203911276,
+          "charm": -0.00011643752619638903,
+          "total": -9.999999957877037e-06
+        }
+      },
+      "reasons": [],
+      "correction_norm": 3.675289227553744e-09,
+      "actual_parameter_norm": 7.335560361606244e-05
+    },
+    {
+      "relinearization": 2,
+      "active_rows": 3,
+      "initial": {
+        "passed": true,
+        "phase2_hard_residual_max": {
+          "positive_Y0": -0.5052250899944905,
+          "small_r_gamma_lower": -0.41464661661422597
+        },
+        "phase3_additional_residual_max": {
+          "strict_decrease_Y0": -0.40057968304355346
+        },
+        "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+        "structure": {
+          "passed": true,
+          "definition": "0.5*d(log N)/d(log r)",
+          "r_range": [
+            1e-05,
+            1000.0
+          ],
+          "points": 513,
+          "N_min": 1.0236461131026423e-11,
+          "N_max": 0.9999999999999999,
+          "gamma_min": 3.4780962956568375e-16,
+          "gamma_max": 0.9146466166143511,
+          "gamma_cap": 1.0,
+          "maximum_dgamma_dlogr": -5.958890908640774e-20,
+          "maximum_adjacent_gamma_increase": 1.1102230246251565e-16,
+          "analytic_autograd_max_difference": 9.992007221626409e-16,
+          "gamma_conditions": {
+            "nonnegative": true,
+            "upper_bound": true,
+            "nonincreasing": true
+          },
+          "gamma_conditions_pass": true,
+          "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+          "finite_grid_validation": true,
+          "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+          "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+          "boundary_probe_r": [
+            1e-08,
+            1000000.0
+          ],
+          "small_r_probe_log_N": -37.94137513736319,
+          "large_r_probe_complement": 9.350271635182894e-43,
+          "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+          "architecture": "positive_adaptive_gamma_v1",
+          "integration": {
+            "IR_tail_integral_upper_bound": 1.5608607975674682e-100,
+            "IR_log_N_error_bound": 3.1217215951349364e-100,
+            "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+            "activation_beta": 1.6263501585333882,
+            "fixed_logit_curvature_constraint": false,
+            "UV_logit_minus_limit": 0.0,
+            "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+            "asymptotic_gamma_power": 8.644928642444851,
+            "asymptotic_logit_intercept": -24.122175012912116,
+            "gamma_UV": 0.914646616614351,
+            "quadrature_order": 16,
+            "panel_step": 0.125,
+            "log_r_interval": [
+              -24.0,
+              32.0
+            ]
+          }
+        },
+        "input_domain": {
+          "passed": true,
+          "max_abs_z": 2.129640071898224,
+          "limit": 32.0,
+          "feature_support_padding_sigma": 1.0,
+          "max_support_excess": 0.0,
+          "models": {
+            "2": {
+              "max_abs_z": 2.129640071898224,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "4": {
+              "max_abs_z": 2.129640071898224,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "8": {
+              "max_abs_z": 2.129640071898224,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "10": {
+              "max_abs_z": 2.129640071898224,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            }
+          },
+          "scope": "Input screening only; does not certify BK surrogate accuracy"
+        },
+        "original_loss": 2.299890000000011,
+        "NC": 2.242177764796057,
+        "charm": 2.9998835624737814,
+        "source_data_quality_pass": true,
+        "original_chi2_cap": 2.2999,
+        "chi2_cap_pass": true,
+        "fit_limits": {
+          "NC": 2.3,
+          "charm": 3.0,
+          "total": 2.2999
+        },
+        "fit_residuals": {
+          "NC": -0.05782223520394281,
+          "charm": -0.00011643752621859349,
+          "total": -9.999999988963282e-06
+        }
+      },
+      "reasons": [],
+      "correction_norm": 7.607792388417687e-16,
+      "actual_parameter_norm": 7.335560361618449e-05
+    },
+    {
+      "relinearization": 3,
+      "active_rows": 3,
+      "initial": {
+        "passed": true,
+        "phase2_hard_residual_max": {
+          "positive_Y0": -0.5052250900001483,
+          "small_r_gamma_lower": -0.4146466166142263
+        },
+        "phase3_additional_residual_max": {
+          "strict_decrease_Y0": -0.4005751768844446
+        },
+        "phase3_scope": "Diagnostics/restoration, not falsely declared pre-existing feasible guards",
+        "structure": {
+          "passed": true,
+          "definition": "0.5*d(log N)/d(log r)",
+          "r_range": [
+            1e-05,
+            1000.0
+          ],
+          "points": 513,
+          "N_min": 1.023646113102635e-11,
+          "N_max": 0.9999999999999999,
+          "gamma_min": 3.4780962956568473e-16,
+          "gamma_max": 0.9146466166143511,
+          "gamma_cap": 1.0,
+          "maximum_dgamma_dlogr": -5.958890908640772e-20,
+          "maximum_adjacent_gamma_increase": 1.1102230246251565e-16,
+          "analytic_autograd_max_difference": 1.4988010832439613e-15,
+          "gamma_conditions": {
+            "nonnegative": true,
+            "upper_bound": true,
+            "nonincreasing": true
+          },
+          "gamma_conditions_pass": true,
+          "gamma_enforcement": "Structural positive weights, monotone adaptive-activation composition and decreasing sigmoid output",
+          "finite_grid_validation": true,
+          "structural_guarantee": "Exact neural gamma is in (0,gamma_cap), decreases with r and tends to zero; N uses audited differentiable quadrature",
+          "boundary_guarantee": "Positive UV gamma and integrable IR gamma imply N(0)=0 and N(infinity)=1",
+          "boundary_probe_r": [
+            1e-08,
+            1000000.0
+          ],
+          "small_r_probe_log_N": -37.941375137363195,
+          "large_r_probe_complement": 9.350271635182894e-43,
+          "output_definition": "gamma(r)=gamma_cap*sigmoid(-f(log r)); log N(r)=-2*integral_log(r)^infinity gamma(exp(t)) dt",
+          "architecture": "positive_adaptive_gamma_v1",
+          "integration": {
+            "IR_tail_integral_upper_bound": 1.5608607975674682e-100,
+            "IR_log_N_error_bound": 3.1217215951349364e-100,
+            "IR_tail_bound_method": "Global affine lower bound from positive weights and activation(z)>=z; no convexity assumption",
+            "activation_beta": 1.626350158533388,
+            "fixed_logit_curvature_constraint": false,
+            "UV_logit_minus_limit": 0.0,
+            "UV_extension": "Actual neural gamma integrated with bounded-size Gauss panels; no constant-plateau approximation",
+            "asymptotic_gamma_power": 8.644928642444851,
+            "asymptotic_logit_intercept": -24.12217501291212,
+            "gamma_UV": 0.9146466166143513,
+            "quadrature_order": 16,
+            "panel_step": 0.125,
+            "log_r_interval": [
+              -24.0,
+              32.0
+            ]
+          }
+        },
+        "input_domain": {
+          "passed": true,
+          "max_abs_z": 2.129640071898228,
+          "limit": 32.0,
+          "feature_support_padding_sigma": 1.0,
+          "max_support_excess": 0.0,
+          "models": {
+            "2": {
+              "max_abs_z": 2.129640071898228,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "4": {
+              "max_abs_z": 2.129640071898228,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "8": {
+              "max_abs_z": 2.129640071898228,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            },
+            "10": {
+              "max_abs_z": 2.129640071898228,
+              "worst_feature": 409,
+              "worst_radius": 2.8700848540716635,
+              "features_over_limit": 0,
+              "features_outside_training_support": 0,
+              "max_support_excess": 0.0,
+              "worst_support_radius": 1e-06
+            }
+          },
+          "scope": "Input screening only; does not certify BK surrogate accuracy"
+        },
+        "original_loss": 2.2998899999999978,
+        "NC": 2.242177764796058,
+        "charm": 2.999883562473587,
+        "source_data_quality_pass": true,
+        "original_chi2_cap": 2.2999,
+        "chi2_cap_pass": true,
+        "fit_limits": {
+          "NC": 2.3,
+          "charm": 3.0,
+          "total": 2.2999
+        },
+        "fit_residuals": {
+          "NC": -0.05782223520394192,
+          "charm": -0.00011643752641310456,
+          "total": -1.0000000002285958e-05
+        }
+      },
+      "reasons": [],
+      "correction_norm": 2.002050628531255e-16,
+      "actual_parameter_norm": 7.335560361622515e-05
+    }
+  ],
+  "reasons": [
+    "Y8_per_positivity_increased",
+    "Y8_per_monotonicity_increased",
+    "Y10_per_positivity_increased",
+    "Y10_per_monotonicity_increased"
+  ],
+  "provisional": true,
+  "cheap_seconds": 0.8524154690094292,
+  "proposed_log_sigma0": 4.418278996014537,
+  "delta_log_sigma0": 0.00014882414897687823,
+  "family": "gradient",
+  "iteration": 92,
+  "path": "/home/a/xie/nlobk_formal/3phase_gamma_flexible/results/gamma1_scalar01_seed_22/phase2_restart_y0_logconcave/phase4_rolling_history/update_13/candidate_04",
+  "attempt": 4,
+  "window_length": 2,
+  "history_iterations": [
+    89,
+    90,
+    91
+  ],
+  "gradient_iteration": 91,
+  "accepted": false,
+  "BK_forward": true,
+  "proposed_delta_log_C2": 0.0003520649414062438,
+  "proposed_delta_log_sigma0": 0.000195408125593044,
+  "peak_gpu_bytes": 5070662656,
+  "forward_seconds": 108.43651405000128,
+  "after": {
+    "y": [
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+    ],
+    "negative_count": [
+      0,
+      0,
+      0,
+      0,
+      786,
+      637
+    ],
+    "floor_violations": [
+      0,
+      0,
+      0,
+      0,
+      787,
+      637
+    ],
+    "rising_intervals": [
+      0,
+      0,
+      0,
+      0,
+      617,
+      451
+    ],
+    "strict_violations": [
+      0,
+      0,
+      0,
+      0,
+      617,
+      451
+    ],
+    "flat_intervals": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minimum": [
+      1.1082860957849168e-09,
+      1.3520441476146978e-09,
+      1.3747187410389357e-09,
+      8.8334772451522e-10,
+      -4.241766906311225e-09,
+      -7.683842922434989e-09
+    ],
+    "per_positivity": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.15257490054157424,
+      4.037699649988591
+    ],
+    "per_monotonicity": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.3118621481098913,
+      3.572436014358854
+    ],
+    "positivity_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.27623078930090744,
+      1.4290060390114658
+    ],
+    "monotonicity_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.8172746736545902,
+      1.3382000620573247
+    ],
+    "ordering": {
+      "0_2": {
+        "loss": 0.22796482119750225,
+        "focused_loss": 0.2088666809365689,
+        "mean_square_violation": 0.019098140260933337,
+        "violations": 1121,
+        "maximum_violation": 0.32343109713512774,
+        "minimum_difference": -0.0007461228362321535,
+        "minimum_normalized_difference": -0.32343109713512774,
+        "integral_violation": 0.16174246247364238,
+        "checked_points": 1480,
+        "violation_width_logk": 1.2900232983499147,
+        "violation_width_k": 5.271445397165679,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,2) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "2_4": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 1.5177328961399618e-06,
+        "minimum_normalized_difference": 0.0604427778258794,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,4) >= 1*S(k,2)",
+        "experimental": true
+      },
+      "0_4": {
+        "loss": 0.005233997212394113,
+        "focused_loss": 0.00506846130431033,
+        "mean_square_violation": 0.00016553590808378297,
+        "violations": 182,
+        "maximum_violation": 0.05060685137858007,
+        "minimum_difference": -5.119101661835e-06,
+        "minimum_normalized_difference": -0.05060685137858007,
+        "integral_violation": 0.006991519929931084,
+        "checked_points": 1480,
+        "violation_width_logk": 0.2095352434624581,
+        "violation_width_k": 1.2714560430785142,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,4) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_6": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 1.0676682787604834e-05,
+        "minimum_normalized_difference": 1.0390009631354806,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,6) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_8": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 3.850797256179743e-05,
+        "minimum_normalized_difference": 3.747401826581554,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,8) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_10": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 0.00011243876949455191,
+        "minimum_normalized_difference": 10.94197440559303,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,10) >= 1*S(k,0)",
+        "experimental": true
+      }
+    },
+    "smoothness": {
+      "valid_positive_stencils": [
+        7998,
+        7998,
+        7998,
+        7998,
+        7212,
+        7361
+      ],
+      "highpass_max": [
+        1.3418976259458846,
+        0.45143523593953555,
+        0.1703559709416797,
+        1.034879282189707,
+        118360.28255810525,
+        5599.462963312305
+      ],
+      "status": "uncertified; awaits positivity/strict restoration and convergence",
+      "training_support_points": 0
+    },
+    "total_loss": 0.4377213561069418,
+    "positivity_loss": 0.3084627451273221,
+    "monotonicity_loss": 0.04419081665524203,
+    "calibration": {
+      "positive": [
+        1.0,
+        2.0858751613546813,
+        1.0,
+        1.0,
+        5.908878306019782,
+        28.57117860099303
+      ],
+      "strict": [
+        1.0,
+        32.360211716969005,
+        7.754905980556179,
+        18.177065289124926,
+        90.95420496960433,
+        240.02265116000734
+      ],
+      "ordering": [
+        5.710985308082841,
+        1.0,
+        1.0
+      ]
+    },
+    "extra_phase3_curvature_required": false
+  },
+  "before": {
+    "y": [
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+    ],
+    "negative_count": [
+      0,
+      0,
+      0,
+      0,
+      786,
+      637
+    ],
+    "floor_violations": [
+      0,
+      0,
+      0,
+      0,
+      786,
+      637
+    ],
+    "rising_intervals": [
+      0,
+      0,
+      0,
+      0,
+      617,
+      450
+    ],
+    "strict_violations": [
+      0,
+      0,
+      0,
+      0,
+      617,
+      450
+    ],
+    "flat_intervals": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minimum": [
+      1.108652293791801e-09,
+      1.3525225837138746e-09,
+      1.375283659416561e-09,
+      8.838921220321619e-10,
+      -4.236432002392809e-09,
+      -7.680878168973807e-09
+    ],
+    "per_positivity": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.15236204627137262,
+      4.037346281870379
+    ],
+    "per_monotonicity": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.3095480050028425,
+      3.569837231617067
+    ],
+    "positivity_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.2760380774959905,
+      1.4289449381916208
+    ],
+    "monotonicity_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.8165510863237324,
+      1.3377156273529054
+    ],
+    "ordering": {
+      "0_2": {
+        "loss": 0.2286014757374809,
+        "focused_loss": 0.2094513633955318,
+        "mean_square_violation": 0.019150112341949112,
+        "violations": 1121,
+        "maximum_violation": 0.32388325195499246,
+        "minimum_difference": -0.0007471458003911777,
+        "minimum_normalized_difference": -0.32388325195499246,
+        "integral_violation": 0.161956686769605,
+        "checked_points": 1480,
+        "violation_width_logk": 1.2900232983499147,
+        "violation_width_k": 5.271445397165679,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,2) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "2_4": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 1.518189589282469e-06,
+        "minimum_normalized_difference": 0.060311485872228274,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,4) >= 1*S(k,2)",
+        "experimental": true
+      },
+      "0_4": {
+        "loss": 0.005270208845292294,
+        "focused_loss": 0.005103269796988709,
+        "mean_square_violation": 0.00016693904830358485,
+        "violations": 182,
+        "maximum_violation": 0.050779939707315376,
+        "minimum_difference": -5.134451746026974e-06,
+        "minimum_normalized_difference": -0.050779939707315376,
+        "integral_violation": 0.0070268785840276885,
+        "checked_points": 1480,
+        "violation_width_logk": 0.2095352434624581,
+        "violation_width_k": 1.2714560430785142,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,4) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_6": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 1.0679715090180345e-05,
+        "minimum_normalized_difference": 1.0392960515406668,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,6) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_8": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 3.851892531131825e-05,
+        "minimum_normalized_difference": 3.7484676929679117,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,8) >= 1*S(k,0)",
+        "experimental": true
+      },
+      "0_10": {
+        "loss": 0.0,
+        "focused_loss": 0.0,
+        "mean_square_violation": 0.0,
+        "violations": 0,
+        "maximum_violation": 0.0,
+        "minimum_difference": 0.0001124700879782485,
+        "minimum_normalized_difference": 10.945022162595091,
+        "integral_violation": 0.0,
+        "checked_points": 1480,
+        "violation_width_logk": 0.0,
+        "violation_width_k": 0.0,
+        "margin": 0.0,
+        "relative_gap": 0.0,
+        "mean_square_weight": 1.0,
+        "window": [
+          2.0,
+          11.0
+        ],
+        "required_order": "S(k,10) >= 1*S(k,0)",
+        "experimental": true
+      }
+    },
+    "smoothness": {
+      "valid_positive_stencils": [
+        7998,
+        7998,
+        7998,
+        7998,
+        7212,
+        7361
+      ],
+      "highpass_max": [
+        1.3477677927707972,
+        0.45360806486070604,
+        0.16845849849224814,
+        1.0358296391175457,
+        19489.092270369812,
+        4507.119341394515
+      ],
+      "status": "uncertified; awaits positivity/strict restoration and convergence",
+      "training_support_points": 0
+    },
+    "total_loss": 0.4378726694031169,
+    "positivity_loss": 0.3084019863546895,
+    "monotonicity_loss": 0.04414371922814404,
+    "calibration": {
+      "positive": [
+        1.0,
+        2.0858751613546813,
+        1.0,
+        1.0,
+        5.908878306019782,
+        28.57117860099303
+      ],
+      "strict": [
+        1.0,
+        32.360211716969005,
+        7.754905980556179,
+        18.177065289124926,
+        90.95420496960433,
+        240.02265116000734
+      ],
+      "ordering": [
+        5.710985308082841,
+        1.0,
+        1.0
+      ]
+    },
+    "extra_phase3_curvature_required": false
+  },
+  "coupling_binding": {
+    "evaluated_c2": 1.4053798496922878,
+    "adaptation_c2": 1.4053798496922878,
+    "explicit_replay": false,
+    "nominal_config_c2": 1.4053798496922878,
+    "log_c2": 0.34030762189907904,
+    "model_c2": 1.4053798496922878,
+    "host_minus_model_ulp": 0.0
+  },
+  "actual_decrease": 0.00015131329617512623,
+  "status": "rejected_dynamic",
+  "step_seconds": 561.7320422171615
+}
